@@ -1,0 +1,61 @@
+Index: backend/src/server.ts
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>import express, { Response, Request } from \"express\"\r\nimport dotenv from \"dotenv\"\r\nimport http from \"http\"\r\nimport cors from \"cors\"\r\nimport { SocketEvent, SocketId } from \"./types/socket\"\r\nimport { USER_CONNECTION_STATUS, User } from \"./types/user\"\r\nimport { Server } from \"socket.io\"\r\nimport path from \"path\"\r\nimport winston from \"winston\";\r\n\r\n\r\nconst logger = winston.createLogger({\r\n    level: \"info\",\r\n    format: winston.format.combine(\r\n        winston.format.timestamp(),\r\n        winston.format.json()\r\n    ),\r\n    transports: [\r\n        new winston.transports.File({ filename: \"logs/server.log\" }),\r\n        new winston.transports.Console(), // Logs to the console as well\r\n    ],\r\n});\r\n\r\nexport default logger;\r\n\r\ndotenv.config()\r\n\r\nconst app = express()\r\n\r\napp.use(express.json())\r\n\r\napp.use(cors())\r\n\r\napp.use(express.static(path.join(__dirname, \"public\"))) // Serve static files\r\n\r\nconst server = http.createServer(app)\r\nconst io = new Server(server, {\r\n\tcors: {\r\n\t\torigin: \"*\",\r\n\t},\r\n\tmaxHttpBufferSize: 1e8,\r\n\tpingTimeout: 60000,\r\n})\r\n\r\nlet userSocketMap: User[] = []\r\n\r\n// Function to get all users in a room\r\nfunction getUsersInRoom(roomId: string): User[] {\r\n\treturn userSocketMap.filter((user) => user.roomId == roomId)\r\n}\r\n\r\n// Function to get room id by socket id\r\nfunction getRoomId(socketId: SocketId): string | null {\r\n\tconst roomId = userSocketMap.find(\r\n\t\t(user) => user.socketId === socketId\r\n\t)?.roomId\r\n\r\n\tif (!roomId) {\r\n\t\tconsole.error(\"Room ID is undefined for socket ID:\", socketId)\r\n\t\treturn null\r\n\t}\r\n\treturn roomId\r\n}\r\n\r\nfunction getUserBySocketId(socketId: SocketId): User | null {\r\n\tconst user = userSocketMap.find((user) => user.socketId === socketId)\r\n\tif (!user) {\r\n\t\tconsole.error(\"User not found for socket ID:\", socketId)\r\n\t\treturn null\r\n\t}\r\n\treturn user\r\n}\r\n\r\nio.on(\"connection\", (socket) => {\r\n\tlogger.info(`Client connected: ${socket.id}`);\r\n\r\n\t\r\n\t// Handle user actions\r\n\tsocket.on(SocketEvent.JOIN_REQUEST, ({ roomId, username }) => {\r\n\t\t// Log the received data for debugging\r\n\t\tlogger.info(\"Join-request received\", { roomId, username });\r\n\r\n\t\t\r\n\t\t// Check is username exist in the room\r\n\t\tconst isUsernameExist = getUsersInRoom(roomId).filter(\r\n\t\t\t(u) => u.username === username\r\n\t\t)\r\n\t\tif (isUsernameExist.length > 0) {\r\n\t\t\tlogger.warn(\"Username already exists in room\", { roomId, username });\r\n\r\n\r\n\t\t\tio.to(socket.id).emit(SocketEvent.USERNAME_EXISTS)\r\n\t\t\treturn\r\n\t\t}\r\n\r\n\t\tconst user = {\r\n\t\t\tusername,\r\n\t\t\troomId,\r\n\t\t\tstatus: USER_CONNECTION_STATUS.ONLINE,\r\n\t\t\tcursorPosition: 0,\r\n\t\t\ttyping: false,\r\n\t\t\tsocketId: socket.id,\r\n\t\t\tcurrentFile: null,\r\n\t\t}\r\n\t\tuserSocketMap.push(user)\r\n\t\tsocket.join(roomId)\r\n\t\t\r\n\t\tlogger.info(\"User joined room\", { roomId, username });\r\n\r\n\r\n\t\tsocket.broadcast.to(roomId).emit(SocketEvent.USER_JOINED, { user })\r\n\t\tconst users = getUsersInRoom(roomId)\r\n\t\tio.to(socket.id).emit(SocketEvent.JOIN_ACCEPTED, { user, users })\r\n\r\n        logger.info(\"Join-accepted emitted\", { user, users });\r\n\r\n\r\n\t})\r\n\r\n\tsocket.on(\"disconnecting\", () => {\r\n\t\tconst user = getUserBySocketId(socket.id)\r\n\t\tif (!user) return\r\n\r\n\t\tlogger.info(\"User disconnecting\", { socketId: socket.id, user });\r\n\r\n\r\n\t\tconst roomId = user.roomId\r\n\t\tsocket.broadcast\r\n\t\t\t.to(roomId)\r\n\t\t\t.emit(SocketEvent.USER_DISCONNECTED, { user })\r\n\t\tuserSocketMap = userSocketMap.filter((u) => u.socketId !== socket.id)\r\n\t\tsocket.leave(roomId)\r\n\t})\r\n\r\n\t// Handle file actions\r\n\tsocket.on(\r\n\t\tSocketEvent.SYNC_FILE_STRUCTURE,\r\n\t\t({ fileStructure, openFiles, activeFile, socketId }) => {\r\n\t\t\tio.to(socketId).emit(SocketEvent.SYNC_FILE_STRUCTURE, {\r\n\t\t\t\tfileStructure,\r\n\t\t\t\topenFiles,\r\n\t\t\t\tactiveFile,\r\n\t\t\t})\r\n\t\t}\r\n\t)\r\n\r\n\tsocket.on(\r\n\t\tSocketEvent.DIRECTORY_CREATED,\r\n\t\t({ parentDirId, newDirectory }) => {\r\n\t\t\tconst roomId = getRoomId(socket.id)\r\n\t\t\tif (!roomId) return\r\n\r\n\t\t\tlogger.info(\"Directory created\", { parentDirId, newDirectory, roomId });\r\n\r\n\r\n\t\t\tsocket.broadcast.to(roomId).emit(SocketEvent.DIRECTORY_CREATED, {\r\n\t\t\t\tparentDirId,\r\n\t\t\t\tnewDirectory,\r\n\t\t\t})\r\n\t\t}\r\n\t)\r\n\r\n\tsocket.on(SocketEvent.DIRECTORY_UPDATED, ({ dirId, children }) => {\r\n\t\tconst roomId = getRoomId(socket.id)\r\n\t\tif (!roomId) return\r\n\r\n\t\tlogger.info(\"Directory updated\", { dirId, children, roomId });\r\n\r\n\r\n\t\tsocket.broadcast.to(roomId).emit(SocketEvent.DIRECTORY_UPDATED, {\r\n\t\t\tdirId,\r\n\t\t\tchildren,\r\n\t\t})\r\n\t})\r\n\r\n\tsocket.on(SocketEvent.DIRECTORY_RENAMED, ({ dirId, newName }) => {\r\n\t\tconst roomId = getRoomId(socket.id)\r\n\t\tif (!roomId) return\r\n\r\n\t\tlogger.info(\"Directory renamed\", { dirId, newName, roomId });\r\n\r\n\r\n\t\tsocket.broadcast.to(roomId).emit(SocketEvent.DIRECTORY_RENAMED, {\r\n\t\t\tdirId,\r\n\t\t\tnewName,\r\n\t\t})\r\n\t})\r\n\r\n\tsocket.on(SocketEvent.DIRECTORY_DELETED, ({ dirId }) => {\r\n\t\tconst roomId = getRoomId(socket.id)\r\n\t\tif (!roomId) return\r\n\r\n\t\tlogger.info(\"Directory deleted\", { dirId, roomId });\r\n\r\n\t\t\r\n\t\tsocket.broadcast\r\n\t\t\t.to(roomId)\r\n\t\t\t.emit(SocketEvent.DIRECTORY_DELETED, { dirId })\r\n\t})\r\n\r\n\tsocket.on(SocketEvent.FILE_CREATED, ({ parentDirId, newFile }) => {\r\n\t\tconst roomId = getRoomId(socket.id)\r\n\t\tif (!roomId) return\r\n\r\n\t\tlogger.info(\"File created\", { parentDirId, newFile, roomId });\r\n\r\n\t\tsocket.broadcast\r\n\t\t\t.to(roomId)\r\n\t\t\t.emit(SocketEvent.FILE_CREATED, { parentDirId, newFile })\r\n\t})\r\n\r\n\tsocket.on(SocketEvent.FILE_UPDATED, ({ fileId, newContent }) => {\r\n\t\tconst roomId = getRoomId(socket.id)\r\n\t\tif (!roomId) return\r\n\r\n\t\tlogger.info(\"File updated\", { fileId, newContent, roomId });\r\n\r\n\r\n\t\tsocket.broadcast.to(roomId).emit(SocketEvent.FILE_UPDATED, {\r\n\t\t\tfileId,\r\n\t\t\tnewContent,\r\n\t\t})\r\n\t})\r\n\r\n\tsocket.on(SocketEvent.FILE_RENAMED, ({ fileId, newName }) => {\r\n\t\tconst roomId = getRoomId(socket.id)\r\n\t\tif (!roomId) return\r\n\r\n\t\tlogger.info(\"File renamed\", { fileId, newName, roomId });\r\n\r\n\r\n\t\tsocket.broadcast.to(roomId).emit(SocketEvent.FILE_RENAMED, {\r\n\t\t\tfileId,\r\n\t\t\tnewName,\r\n\t\t})\r\n\t})\r\n\r\n\tsocket.on(SocketEvent.FILE_DELETED, ({ fileId }) => {\r\n\t\tconst roomId = getRoomId(socket.id)\r\n\t\tif (!roomId) return\r\n\r\n\t\tlogger.info(\"File deleted\", { fileId, roomId });\r\n\r\n\r\n\t\tsocket.broadcast.to(roomId).emit(SocketEvent.FILE_DELETED, { fileId })\r\n\t})\r\n\r\n\t// Handle user status\r\n\tsocket.on(SocketEvent.USER_OFFLINE, ({ socketId }) => {\r\n\t\tuserSocketMap = userSocketMap.map((user) => {\r\n\t\t\tif (user.socketId === socketId) {\r\n\t\t\t\treturn { ...user, status: USER_CONNECTION_STATUS.OFFLINE }\r\n\t\t\t}\r\n\t\t\treturn user\r\n\t\t})\r\n\t\tconst roomId = getRoomId(socketId)\r\n\t\tif (!roomId) {\r\n\t\t\tlogger.warn(\"Room ID not found for offline user\", { socketId });\r\n\t\t\treturn;\r\n\t\t}\r\n\r\n\t\tlogger.info(\"User went offline\", { socketId, roomId });\r\n\r\n\t\tsocket.broadcast.to(roomId).emit(SocketEvent.USER_OFFLINE, { socketId })\r\n\t})\r\n\r\n\tsocket.on(SocketEvent.USER_ONLINE, ({ socketId }) => {\r\n\t\tuserSocketMap = userSocketMap.map((user) => {\r\n\t\t\tif (user.socketId === socketId) {\r\n\t\t\t\treturn { ...user, status: USER_CONNECTION_STATUS.ONLINE }\r\n\t\t\t}\r\n\t\t\treturn user\r\n\t\t})\r\n\t\tconst roomId = getRoomId(socketId)\r\n\t\tif (!roomId) {\r\n\r\n\t\t\tlogger.warn(\"Room ID not found for online user\", { socketId });\r\n\r\n\t\t\treturn;\r\n\t\t}\r\n\r\n\t\tlogger.info(\"User came online\", { socketId, roomId });\r\n\r\n\r\n\t\tsocket.broadcast.to(roomId).emit(SocketEvent.USER_ONLINE, { socketId })\r\n\t})\r\n\r\n\t// Handle chat actions\r\n\tsocket.on(SocketEvent.SEND_MESSAGE, ({ message }) => {\r\n\t\tconst roomId = getRoomId(socket.id)\r\n\t\tif (!roomId) return\r\n\r\n\t\tlogger.info(\"Message sent\", { roomId, message });\r\n\r\n\r\n\t\tsocket.broadcast\r\n\t\t\t.to(roomId)\r\n\t\t\t.emit(SocketEvent.RECEIVE_MESSAGE, { message })\r\n\t})\r\n\r\n\t// Handle cursor position\r\n\tsocket.on(SocketEvent.TYPING_START, ({ cursorPosition }) => {\r\n\t\tuserSocketMap = userSocketMap.map((user) => {\r\n\t\t\tif (user.socketId === socket.id) {\r\n\t\t\t\treturn { ...user, typing: true, cursorPosition }\r\n\t\t\t}\r\n\t\t\treturn user\r\n\t\t})\r\n\t\tconst user = getUserBySocketId(socket.id)\r\n\t\tif (!user) return\r\n\t\tconst roomId = user.roomId\r\n\r\n\t\tlogger.info(\"User typing started\", { user, cursorPosition });\r\n\r\n\r\n\t\tsocket.broadcast.to(roomId).emit(SocketEvent.TYPING_START, { user })\r\n\t})\r\n\r\n\tsocket.on(SocketEvent.TYPING_PAUSE, () => {\r\n\t\tuserSocketMap = userSocketMap.map((user) => {\r\n\t\t\tif (user.socketId === socket.id) {\r\n\t\t\t\treturn { ...user, typing: false }\r\n\t\t\t}\r\n\t\t\treturn user\r\n\t\t})\r\n\t\tconst user = getUserBySocketId(socket.id)\r\n\t\tif (!user) return\r\n\t\tconst roomId = user.roomId\r\n\r\n\t\tlogger.info(\"User typing paused\", { user });\r\n\r\n\r\n\t\tsocket.broadcast.to(roomId).emit(SocketEvent.TYPING_PAUSE, { user })\r\n\t})\r\n\r\n\tsocket.on(SocketEvent.REQUEST_DRAWING, () => {\r\n\t\tconst roomId = getRoomId(socket.id)\r\n\t\tif (!roomId) return\r\n\r\n\t\tlogger.info(\"Drawing requested\", { socketId: socket.id, roomId });\r\n\r\n\r\n\t\tsocket.broadcast\r\n\t\t\t.to(roomId)\r\n\t\t\t.emit(SocketEvent.REQUEST_DRAWING, { socketId: socket.id })\r\n\t})\r\n\r\n\tsocket.on(SocketEvent.SYNC_DRAWING, ({ drawingData, socketId }) => {\r\n\t\tlogger.info(\"Drawing synchronized\", { socketId, drawingData });\r\n\r\n\r\n\t\tsocket.broadcast\r\n\t\t\t.to(socketId)\r\n\t\t\t.emit(SocketEvent.SYNC_DRAWING, { drawingData })\r\n\t})\r\n\r\n\tsocket.on(SocketEvent.DRAWING_UPDATE, ({ snapshot }) => {\r\n\t\tconst roomId = getRoomId(socket.id)\r\n\t\tif (!roomId) return\r\n\r\n\t\tlogger.info(\"Drawing updated\", { roomId, snapshot });\r\n\r\n\r\n\t\tsocket.broadcast.to(roomId).emit(SocketEvent.DRAWING_UPDATE, {\r\n\t\t\tsnapshot,\r\n\t\t})\r\n\t})\r\n})\r\n\r\nconst PORT = process.env.PORT || 3000\r\n\r\napp.get(\"/\", (req: Request, res: Response) => {\r\n\t// Send the index.html file\r\n\tres.sendFile(path.join(__dirname, \"..\", \"public\", \"index.html\"))\r\n})\r\n\r\nserver.listen(PORT, () => {\r\n\tconsole.log(`Listening on port ${PORT}`)\r\n})\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/backend/src/server.ts b/backend/src/server.ts
+--- a/backend/src/server.ts	(revision 37b856454a1be0b57198531145c328ffa47b18c9)
++++ b/backend/src/server.ts	(date 1746887904681)
+@@ -7,6 +7,15 @@
+ import { Server } from "socket.io"
+ import path from "path"
+ import winston from "winston";
++import mongoose from 'mongoose';
++import {ConnectionOptions} from "node:tls";
++import authRoutes from './routes/authRoutes';
++
++
++
++
++
++
+ 
+ 
+ const logger = winston.createLogger({
+@@ -25,6 +34,21 @@
+ 
+ dotenv.config()
+ 
++const connectDB = async () => {
++	try {
++		await mongoose.connect(process.env.MONGO_URI || '', {
++			useNewUrlParser: true,
++			useUnifiedTopology: true,
++		} as ConnectionOptions);
++		console.log('MongoDB connected...');
++	} catch (err) {
++		console.error('MongoDB connection error:', err);
++		process.exit(1);
++	}
++};
++
++connectDB();
++
+ const app = express()
+ 
+ app.use(express.json())
+@@ -374,6 +398,12 @@
+ 	res.sendFile(path.join(__dirname, "..", "public", "index.html"))
+ })
+ 
++// Routes
++app.use('/auth', authRoutes);
++
++
++
++
+ server.listen(PORT, () => {
+ 	console.log(`Listening on port ${PORT}`)
+ })

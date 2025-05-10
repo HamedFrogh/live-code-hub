@@ -1,0 +1,21 @@
+/* General Page Styling */
+body {
+    background-color: #f8f9fa;
+}
+
+/* Centered Form Box */
+.login-box {
+    background: #fff;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* Divider Styling */
+.divider::before,
+.divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #ddd;
+}
