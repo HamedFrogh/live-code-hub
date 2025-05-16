@@ -75,6 +75,10 @@
                         viewName={VIEWS.SETTINGS}
                         icon={viewIcons[VIEWS.SETTINGS]}
                     />
+                    <SidebarButton
+                        viewName={VIEWS.ASSISTANT}
+                        icon={viewIcons[VIEWS.ASSISTANT]}
+                    />
                     
                     
                     

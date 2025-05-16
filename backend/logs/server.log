@@ -1450,3 +1450,109 @@
 {"level":"info","message":"Join-accepted emitted","timestamp":"2025-05-10T14:55:03.837Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"c9518f87-e818-4537-a9f8-0dff5f928ddb","socketId":"-W3UqCJHaTQ8WnGyAAAL","status":"online","typing":false,"username":"abc"},"users":[{"currentFile":null,"cursorPosition":0,"roomId":"c9518f87-e818-4537-a9f8-0dff5f928ddb","socketId":"-W3UqCJHaTQ8WnGyAAAL","status":"online","typing":false,"username":"abc"}]}
 {"level":"info","message":"User went offline","roomId":"c9518f87-e818-4537-a9f8-0dff5f928ddb","socketId":"-W3UqCJHaTQ8WnGyAAAL","timestamp":"2025-05-10T14:55:07.335Z"}
 {"level":"info","message":"User disconnecting","socketId":"-W3UqCJHaTQ8WnGyAAAL","timestamp":"2025-05-10T14:55:07.383Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"c9518f87-e818-4537-a9f8-0dff5f928ddb","socketId":"-W3UqCJHaTQ8WnGyAAAL","status":"offline","typing":false,"username":"abc"}}
+{"level":"info","message":"Client connected: wuWgVhXbDSQeeSBfAAAB","timestamp":"2025-05-14T13:20:13.898Z"}
+{"level":"info","message":"Client connected: 27dw9DNXVKQ7WuzOAAAD","timestamp":"2025-05-14T13:20:24.771Z"}
+{"level":"info","message":"Client connected: npJqIlx1uUjAED02AAAF","timestamp":"2025-05-14T13:21:15.609Z"}
+{"level":"info","message":"Client connected: sNLWHokyHC-SzqhIAAAB","timestamp":"2025-05-15T11:28:40.733Z"}
+{"level":"info","message":"Join-request received","roomId":"123213","timestamp":"2025-05-15T11:28:49.255Z","username":"213"}
+{"level":"info","message":"User joined room","roomId":"123213","timestamp":"2025-05-15T11:28:49.256Z","username":"213"}
+{"level":"info","message":"Join-accepted emitted","timestamp":"2025-05-15T11:28:49.258Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"sNLWHokyHC-SzqhIAAAB","status":"online","typing":false,"username":"213"},"users":[{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"sNLWHokyHC-SzqhIAAAB","status":"online","typing":false,"username":"213"}]}
+{"level":"info","message":"User disconnecting","socketId":"sNLWHokyHC-SzqhIAAAB","timestamp":"2025-05-15T11:32:46.873Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"sNLWHokyHC-SzqhIAAAB","status":"online","typing":false,"username":"213"}}
+{"level":"info","message":"Client connected: 7SZy-cmGj7NDkTWmAAAD","timestamp":"2025-05-15T11:32:47.905Z"}
+{"level":"info","message":"Join-request received","roomId":"123213","timestamp":"2025-05-15T11:32:47.933Z","username":"213"}
+{"level":"info","message":"User joined room","roomId":"123213","timestamp":"2025-05-15T11:32:47.933Z","username":"213"}
+{"level":"info","message":"Join-accepted emitted","timestamp":"2025-05-15T11:32:47.934Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"7SZy-cmGj7NDkTWmAAAD","status":"online","typing":false,"username":"213"},"users":[{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"7SZy-cmGj7NDkTWmAAAD","status":"online","typing":false,"username":"213"}]}
+{"level":"info","message":"User disconnecting","socketId":"7SZy-cmGj7NDkTWmAAAD","timestamp":"2025-05-15T11:36:14.922Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"7SZy-cmGj7NDkTWmAAAD","status":"online","typing":false,"username":"213"}}
+{"level":"info","message":"Client connected: x-J5UMtaaLYIx7j6AAAF","timestamp":"2025-05-15T11:36:18.048Z"}
+{"level":"info","message":"Join-request received","roomId":"123213","timestamp":"2025-05-15T11:36:18.109Z","username":"213"}
+{"level":"info","message":"User joined room","roomId":"123213","timestamp":"2025-05-15T11:36:18.109Z","username":"213"}
+{"level":"info","message":"Join-accepted emitted","timestamp":"2025-05-15T11:36:18.110Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"x-J5UMtaaLYIx7j6AAAF","status":"online","typing":false,"username":"213"},"users":[{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"x-J5UMtaaLYIx7j6AAAF","status":"online","typing":false,"username":"213"}]}
+{"level":"info","message":"User disconnecting","socketId":"x-J5UMtaaLYIx7j6AAAF","timestamp":"2025-05-15T11:36:25.583Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"x-J5UMtaaLYIx7j6AAAF","status":"online","typing":false,"username":"213"}}
+{"level":"info","message":"Client connected: b8LdCqbeUcyiGjvWAAAH","timestamp":"2025-05-15T11:36:27.449Z"}
+{"level":"info","message":"Join-request received","roomId":"123213","timestamp":"2025-05-15T11:36:27.520Z","username":"213"}
+{"level":"info","message":"User joined room","roomId":"123213","timestamp":"2025-05-15T11:36:27.520Z","username":"213"}
+{"level":"info","message":"Join-accepted emitted","timestamp":"2025-05-15T11:36:27.521Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"b8LdCqbeUcyiGjvWAAAH","status":"online","typing":false,"username":"213"},"users":[{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"b8LdCqbeUcyiGjvWAAAH","status":"online","typing":false,"username":"213"}]}
+{"level":"info","message":"User disconnecting","socketId":"b8LdCqbeUcyiGjvWAAAH","timestamp":"2025-05-15T11:37:18.494Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"b8LdCqbeUcyiGjvWAAAH","status":"online","typing":false,"username":"213"}}
+{"level":"info","message":"Client connected: oRUmi_Bq0BYKlDhWAAAJ","timestamp":"2025-05-15T11:37:20.278Z"}
+{"level":"info","message":"Join-request received","roomId":"123213","timestamp":"2025-05-15T11:37:20.326Z","username":"213"}
+{"level":"info","message":"User joined room","roomId":"123213","timestamp":"2025-05-15T11:37:20.326Z","username":"213"}
+{"level":"info","message":"Join-accepted emitted","timestamp":"2025-05-15T11:37:20.327Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"oRUmi_Bq0BYKlDhWAAAJ","status":"online","typing":false,"username":"213"},"users":[{"currentFile":null,"cursorPosition":0,"roomId":"123213","socketId":"oRUmi_Bq0BYKlDhWAAAJ","status":"online","typing":false,"username":"213"}]}
+{"level":"info","message":"Client connected: GFGkeP2f4_Q6hFMbAAAB","timestamp":"2025-05-15T20:00:59.422Z"}
+{"level":"info","message":"Client connected: cJIKKpGRK9qwA-vKAAAD","timestamp":"2025-05-15T20:00:59.747Z"}
+{"level":"info","message":"Client connected: qCHgqsDttkvp1B5jAAAB","timestamp":"2025-05-15T20:04:22.354Z"}
+{"level":"info","message":"Client connected: 4EgDVH_UdjAPStyWAAAB","timestamp":"2025-05-15T20:14:13.636Z"}
+{"level":"info","message":"Client connected: RtzAN8nRuBqedyK7AAAD","timestamp":"2025-05-15T20:17:43.491Z"}
+{"level":"info","message":"Client connected: l_dztzIiY9f7aUyWAAAF","timestamp":"2025-05-15T20:28:24.403Z"}
+{"level":"info","message":"Client connected: pyg60E62QHqcMHrwAAAH","timestamp":"2025-05-15T20:32:19.073Z"}
+{"level":"info","message":"Client connected: NNZIJ52gg1yB8xS0AAAJ","timestamp":"2025-05-15T20:32:29.476Z"}
+{"level":"info","message":"Client connected: Q67uiQyxOnfLHSyoAAAB","timestamp":"2025-05-15T20:32:42.351Z"}
+{"level":"info","message":"Client connected: Mevf8PYqe6HY44rzAAAD","timestamp":"2025-05-15T20:32:45.411Z"}
+{"level":"info","message":"Join-request received","roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","timestamp":"2025-05-15T20:34:52.669Z","username":"adsf"}
+{"level":"info","message":"User joined room","roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","timestamp":"2025-05-15T20:34:52.670Z","username":"adsf"}
+{"level":"info","message":"Join-accepted emitted","timestamp":"2025-05-15T20:34:52.674Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"Mevf8PYqe6HY44rzAAAD","status":"online","typing":false,"username":"adsf"},"users":[{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"Mevf8PYqe6HY44rzAAAD","status":"online","typing":false,"username":"adsf"}]}
+{"level":"info","message":"User disconnecting","socketId":"Mevf8PYqe6HY44rzAAAD","timestamp":"2025-05-15T20:44:17.367Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"Mevf8PYqe6HY44rzAAAD","status":"online","typing":false,"username":"adsf"}}
+{"level":"info","message":"Client connected: OGKoZLMXvsXXW77XAAAF","timestamp":"2025-05-15T20:44:18.669Z"}
+{"level":"info","message":"Join-request received","roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","timestamp":"2025-05-15T20:44:18.831Z","username":"adsf"}
+{"level":"info","message":"User joined room","roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","timestamp":"2025-05-15T20:44:18.832Z","username":"adsf"}
+{"level":"info","message":"Join-accepted emitted","timestamp":"2025-05-15T20:44:18.834Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"OGKoZLMXvsXXW77XAAAF","status":"online","typing":false,"username":"adsf"},"users":[{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"OGKoZLMXvsXXW77XAAAF","status":"online","typing":false,"username":"adsf"}]}
+{"level":"info","message":"User disconnecting","socketId":"OGKoZLMXvsXXW77XAAAF","timestamp":"2025-05-15T20:44:46.353Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"OGKoZLMXvsXXW77XAAAF","status":"online","typing":false,"username":"adsf"}}
+{"level":"info","message":"Client connected: UW0wwbAhjvYn3k-wAAAH","timestamp":"2025-05-15T20:44:47.363Z"}
+{"level":"info","message":"Join-request received","roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","timestamp":"2025-05-15T20:44:47.475Z","username":"adsf"}
+{"level":"info","message":"User joined room","roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","timestamp":"2025-05-15T20:44:47.476Z","username":"adsf"}
+{"level":"info","message":"Join-accepted emitted","timestamp":"2025-05-15T20:44:47.476Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"UW0wwbAhjvYn3k-wAAAH","status":"online","typing":false,"username":"adsf"},"users":[{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"UW0wwbAhjvYn3k-wAAAH","status":"online","typing":false,"username":"adsf"}]}
+{"level":"info","message":"User disconnecting","socketId":"UW0wwbAhjvYn3k-wAAAH","timestamp":"2025-05-15T20:50:13.347Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"UW0wwbAhjvYn3k-wAAAH","status":"online","typing":false,"username":"adsf"}}
+{"level":"info","message":"Client connected: 8GjJLz_TMXzImWshAAAJ","timestamp":"2025-05-15T20:51:24.046Z"}
+{"level":"info","message":"Join-request received","roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","timestamp":"2025-05-15T20:51:24.122Z","username":"adsf"}
+{"level":"info","message":"User joined room","roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","timestamp":"2025-05-15T20:51:24.123Z","username":"adsf"}
+{"level":"info","message":"Join-accepted emitted","timestamp":"2025-05-15T20:51:24.124Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"8GjJLz_TMXzImWshAAAJ","status":"online","typing":false,"username":"adsf"},"users":[{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"8GjJLz_TMXzImWshAAAJ","status":"online","typing":false,"username":"adsf"}]}
+{"level":"info","message":"User disconnecting","socketId":"8GjJLz_TMXzImWshAAAJ","timestamp":"2025-05-15T20:55:14.185Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"8GjJLz_TMXzImWshAAAJ","status":"online","typing":false,"username":"adsf"}}
+{"level":"info","message":"Client connected: guZerYZWBDIUHBw3AAAL","timestamp":"2025-05-15T20:55:15.535Z"}
+{"level":"info","message":"Join-request received","roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","timestamp":"2025-05-15T20:55:15.562Z","username":"adsf"}
+{"level":"info","message":"User joined room","roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","timestamp":"2025-05-15T20:55:15.562Z","username":"adsf"}
+{"level":"info","message":"Join-accepted emitted","timestamp":"2025-05-15T20:55:15.563Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"guZerYZWBDIUHBw3AAAL","status":"online","typing":false,"username":"adsf"},"users":[{"currentFile":null,"cursorPosition":0,"roomId":"05c86670-4d59-49fd-84fa-0aada178d2b7","socketId":"guZerYZWBDIUHBw3AAAL","status":"online","typing":false,"username":"adsf"}]}
+{"level":"info","message":"Client connected: wdW83ajMAtUyCI-UAAAB","timestamp":"2025-05-15T21:15:40.311Z"}
+{"level":"info","message":"Client connected: 73l4RGdOYJOfXnTjAAAD","timestamp":"2025-05-15T21:15:49.723Z"}
+{"level":"info","message":"Client connected: CsazhVvu6vcsK4OMAAAF","timestamp":"2025-05-15T21:16:02.941Z"}
+{"level":"info","message":"Client connected: 0tEg3NGLbkHIUc2CAAAH","timestamp":"2025-05-15T21:17:08.760Z"}
+{"level":"info","message":"Client connected: a8WMvYAUktVy-0rgAAAJ","timestamp":"2025-05-15T21:18:00.071Z"}
+{"level":"info","message":"Client connected: hE677xfyCBcZ3taPAAAL","timestamp":"2025-05-15T21:19:33.929Z"}
+{"level":"info","message":"Client connected: uKJBhZe-gnchAsHsAAAN","timestamp":"2025-05-15T21:19:59.551Z"}
+{"level":"info","message":"Client connected: u6GYpk-8sQvtrnxTAAAP","timestamp":"2025-05-15T21:20:06.959Z"}
+{"level":"info","message":"Client connected: SCoSMa4GXzV-H5WAAAAR","timestamp":"2025-05-15T21:20:11.042Z"}
+{"level":"info","message":"Client connected: vyI1ZFPf6OO3-YqvAAAB","timestamp":"2025-05-15T21:20:28.821Z"}
+{"level":"info","message":"Client connected: xGSlzazWw1e2SuYHAAAD","timestamp":"2025-05-15T21:20:30.344Z"}
+{"level":"info","message":"Client connected: J_I9y2sxDXj6JYcEAAAF","timestamp":"2025-05-15T21:20:33.463Z"}
+{"level":"info","message":"Client connected: 6NkAFtc2_9p894fFAAAH","timestamp":"2025-05-15T21:23:17.717Z"}
+{"level":"info","message":"Client connected: ydGilvc_UoAxiMgaAAAJ","timestamp":"2025-05-15T21:23:32.585Z"}
+{"level":"info","message":"Client connected: uAkNrpQ_BzaGnXDrAAAB","timestamp":"2025-05-15T21:26:48.259Z"}
+{"level":"info","message":"Client connected: oBPPnvmuHssLHz7SAAAD","timestamp":"2025-05-15T21:27:01.785Z"}
+{"level":"info","message":"Client connected: m75XXxX0mPwvH4JnAAAF","timestamp":"2025-05-15T21:27:03.553Z"}
+{"level":"info","message":"Client connected: 7b-dmZgqwxsJABdmAAAB","timestamp":"2025-05-16T10:00:59.593Z"}
+{"level":"info","message":"Client connected: vEdzLXYDqVBA4hYjAAAD","timestamp":"2025-05-16T10:01:02.342Z"}
+{"level":"info","message":"Client connected: Z8bv4cxVPknseBGRAAAB","timestamp":"2025-05-16T10:03:23.217Z"}
+{"level":"info","message":"Client connected: WcD9okOSBFI5FmHPAAAB","timestamp":"2025-05-16T10:04:03.991Z"}
+{"level":"info","message":"Client connected: h4nOpTG9ltzskwb2AAAB","timestamp":"2025-05-16T10:04:49.364Z"}
+{"level":"info","message":"Client connected: HIA2Ly0JCzkQC-7bAAAB","timestamp":"2025-05-16T10:07:53.947Z"}
+{"level":"info","message":"Client connected: 27fhREu674Sh71VmAAAB","timestamp":"2025-05-16T10:08:26.443Z"}
+{"level":"info","message":"Client connected: lyFKjMWq4VXexd0AAAAD","timestamp":"2025-05-16T10:08:35.930Z"}
+{"level":"info","message":"Client connected: Kk6E_mh37k8PtpxvAAAB","timestamp":"2025-05-16T10:27:35.733Z"}
+{"level":"info","message":"Client connected: VjL-Df8QhfJzVJx0AAAD","timestamp":"2025-05-16T10:36:31.795Z"}
+{"level":"info","message":"Client connected: -Kxj3HZ8hgfYXdFOAAAF","timestamp":"2025-05-16T10:36:33.361Z"}
+{"level":"info","message":"Client connected: OW4lf_tiv3NPdfi3AAAB","timestamp":"2025-05-16T10:38:16.440Z"}
+{"level":"info","message":"Client connected: i52370_ejyiFsah6AAAD","timestamp":"2025-05-16T10:38:28.022Z"}
+{"level":"info","message":"Client connected: cjI86Jg9ljvW-CMLAAAF","timestamp":"2025-05-16T10:38:35.816Z"}
+{"level":"info","message":"Client connected: -2i9aebQnnrLRlDTAAAH","timestamp":"2025-05-16T10:38:46.860Z"}
+{"level":"info","message":"Client connected: g9Um3Jfy3_oOZCz5AAAJ","timestamp":"2025-05-16T10:38:54.857Z"}
+{"level":"info","message":"Client connected: mEQnvRVwWIVvyZYnAAAL","timestamp":"2025-05-16T10:39:00.299Z"}
+{"level":"info","message":"Join-request received","roomId":"826d133c-6798-4ca7-bc6d-46d5c6a75c71","timestamp":"2025-05-16T10:39:06.889Z","username":"abc"}
+{"level":"info","message":"User joined room","roomId":"826d133c-6798-4ca7-bc6d-46d5c6a75c71","timestamp":"2025-05-16T10:39:06.891Z","username":"abc"}
+{"level":"info","message":"Join-accepted emitted","timestamp":"2025-05-16T10:39:06.897Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"826d133c-6798-4ca7-bc6d-46d5c6a75c71","socketId":"mEQnvRVwWIVvyZYnAAAL","status":"online","typing":false,"username":"abc"},"users":[{"currentFile":null,"cursorPosition":0,"roomId":"826d133c-6798-4ca7-bc6d-46d5c6a75c71","socketId":"mEQnvRVwWIVvyZYnAAAL","status":"online","typing":false,"username":"abc"}]}
+{"level":"info","message":"Client connected: GpFvPrCQbUBunXXGAAAB","timestamp":"2025-05-16T10:44:46.446Z"}
+{"level":"info","message":"Client connected: HC8nIf7HROcJEGsGAAAB","timestamp":"2025-05-16T10:49:33.132Z"}
+{"level":"info","message":"Join-request received","roomId":"826d133c-6798-4ca7-bc6d-46d5c6a75c71","timestamp":"2025-05-16T10:49:33.178Z","username":"abc"}
+{"level":"info","message":"User joined room","roomId":"826d133c-6798-4ca7-bc6d-46d5c6a75c71","timestamp":"2025-05-16T10:49:33.202Z","username":"abc"}
+{"level":"info","message":"Join-accepted emitted","timestamp":"2025-05-16T10:49:33.221Z","user":{"currentFile":null,"cursorPosition":0,"roomId":"826d133c-6798-4ca7-bc6d-46d5c6a75c71","socketId":"HC8nIf7HROcJEGsGAAAB","status":"online","typing":false,"username":"abc"},"users":[{"currentFile":null,"cursorPosition":0,"roomId":"826d133c-6798-4ca7-bc6d-46d5c6a75c71","socketId":"HC8nIf7HROcJEGsGAAAB","status":"online","typing":false,"username":"abc"}]}
+{"level":"info","message":"File created","newFile":{"content":"","id":"d699fa0b-9dc1-4c64-963c-b4e2947fd246","name":"new.py","type":"file"},"parentDirId":"f6bca22e-8bfe-40a2-81a6-7985b2661b6f","roomId":"826d133c-6798-4ca7-bc6d-46d5c6a75c71","timestamp":"2025-05-16T10:49:48.470Z"}
+{"level":"info","message":"User went offline","roomId":"826d133c-6798-4ca7-bc6d-46d5c6a75c71","socketId":"HC8nIf7HROcJEGsGAAAB","timestamp":"2025-05-16T10:51:29.529Z"}
+{"level":"info","message":"User came online","roomId":"826d133c-6798-4ca7-bc6d-46d5c6a75c71","socketId":"HC8nIf7HROcJEGsGAAAB","timestamp":"2025-05-16T10:51:31.321Z"}
+{"level":"info","message":"User went offline","roomId":"826d133c-6798-4ca7-bc6d-46d5c6a75c71","socketId":"HC8nIf7HROcJEGsGAAAB","timestamp":"2025-05-16T10:51:32.753Z"}

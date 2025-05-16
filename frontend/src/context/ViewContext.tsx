@@ -3,12 +3,16 @@ import FilesView from "@/components/sidebar/sidebar-views/FilesView"
 import RunView from "@/components/sidebar/sidebar-views/RunView"
 import SettingsView from "@/components/sidebar/sidebar-views/SettingsView"
 import UsersView from "@/components/sidebar/sidebar-views/UsersView"
+import AssistantView from "@/components/sidebar/sidebar-views/AssistantView";
 import useWindowDimensions from "@/hooks/useWindowDimensions"
 import { VIEWS, ViewContext as ViewContextType } from "@/types/view"
 import { ReactNode, createContext, useContext, useState } from "react"
 import { IoSettingsOutline } from "react-icons/io5"
 import { LuFiles } from "react-icons/lu"
 import { PiChats, PiPlay, PiUsers } from "react-icons/pi"
+
+import { PiBrain } from "react-icons/pi"; // Or any other brain/ai icon
+
 
 
 const ViewContext = createContext<ViewContextType | null>(null)
@@ -31,6 +35,7 @@ function ViewContextProvider({ children }: { children: ReactNode }) {
         [VIEWS.SETTINGS]: <SettingsView />,
         [VIEWS.CHATS]: <ChatsView />,
         [VIEWS.RUN]: <RunView />,
+        [VIEWS.ASSISTANT]: <AssistantView />, // ✅ Add this
         
     })
     const [viewIcons] = useState({
@@ -39,6 +44,7 @@ function ViewContextProvider({ children }: { children: ReactNode }) {
         [VIEWS.SETTINGS]: <IoSettingsOutline size={28} />,
         [VIEWS.CHATS]: <PiChats size={30} />,
         [VIEWS.RUN]: <PiPlay size={28} />,
+        [VIEWS.ASSISTANT]: <PiBrain />, // ✅ Add this
         
     })
 
