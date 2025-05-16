@@ -1,7 +1,7 @@
 import illustration from "@/assets/illustration.svg"
 import FormComponent from "@/components/forms/FormComponent"
 // import Footer from "@/components/common/Footer";
-import AIAssistant from '../components/AIAssistant';
+
 
 function HomePage() {
     return (
@@ -17,10 +17,6 @@ function HomePage() {
                 <div className="flex w-full items-center justify-center sm:w-1/2">
                     <FormComponent />
                 </div>
-            </div>
-            <div className="min-h-screen bg-gray-100 dark:bg-gray-900 p-6">
-                <h1>LiveCode-Hub</h1>
-                <AIAssistant />
             </div>
             {/* <Footer /> */}
         </div>
