@@ -7,15 +7,47 @@ type Message = {
     text: string;
 };
 
+const STORAGE_KEY = 'ai-chat-history';
+
+
+
+
+
 const AIAssistant: React.FC = () => {
     const [input, setInput] = useState('');
     const [messages, setMessages] = useState<Message[]>([]);
     const [loading, setLoading] = useState(false);
     const bottomRef = useRef<HTMLDivElement>(null);
 
+
+    const [username, setUsername] = useState('guest123');
+    // Load saved messages on mount
+    useEffect(() => {
+        const storedUsername = localStorage.getItem('username');
+        if (storedUsername) setUsername(storedUsername);
+    }, []);
+
+    useEffect(() => {
+        const fetchHistory = async () => {
+            if (!username) return;
+            try {
+                const res = await axios.get(`/api/ai/history/${username}`);
+                setMessages(res.data.messages || []);
+            } catch (err) {
+                console.error('Failed to load chat history:', err);
+            }
+        };
+
+        fetchHistory();
+    }, [username]);
+
+
+    // Scroll to bottom on message update
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
     }, [messages]);
+
 
     const sendMessage = async () => {
         if (!input.trim()) return;
@@ -26,7 +58,7 @@ const AIAssistant: React.FC = () => {
         setLoading(true);
 
         try {
-            const res = await axios.post('/api/ai/ask', { message: input });
+            const res = await axios.post('/api/ai/ask', {username,  message: input });
             const aiMsg = { sender: 'ai' as const, text: res.data.reply };
             setMessages(prev => [...prev, aiMsg]);
         } catch (error) {

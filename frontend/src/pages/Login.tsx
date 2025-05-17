@@ -80,6 +80,7 @@ export default function Login(props: { disableCustomTheme?: boolean }) {
         try {
             const response = await axios.post('/auth/login', { username: email, password });
             localStorage.setItem('token', response.data.token);
+            localStorage.setItem('username', response.data.username);
             alert('Login successful!');
             window.location.href = '/';
         } catch (err) {

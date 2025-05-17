@@ -2,6 +2,7 @@ import express from 'express';
 import axios from 'axios';
 import type { AxiosError } from 'axios';
 import dotenv from 'dotenv';
+import ChatHistory from '../models/ChatHistory';
 
 dotenv.config();
 const router = express.Router();
@@ -9,8 +10,20 @@ const router = express.Router();
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
 const API_KEY = process.env.GEMINI_API_KEY;
 
+// 🔁 Load history
+router.get('/history/:username', async (req, res) => {
+    try {
+        const history = await ChatHistory.findOne({ username: req.params.username });
+        res.json({ messages: history?.messages || [] });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to load chat history' });
+    }
+});
+
+
+
 router.post('/ask', async (req, res) => {
-    const { message } = req.body;
+    const {username, message } = req.body;
 
     try {
         const response = await axios.post(
@@ -26,6 +39,22 @@ router.post('/ask', async (req, res) => {
         );
 
         const reply = response.data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response';
+
+        // Save to DB
+        const chat = await ChatHistory.findOneAndUpdate(
+            { username },
+            {
+                $push: {
+                    messages: [
+                        { sender: 'user', text: message },
+                        { sender: 'ai', text: reply },
+                    ]
+                }
+            },
+            { new: true, upsert: true }
+        );
+
+
         res.json({ reply });
     } catch (err) {
         const error = err as AxiosError;
