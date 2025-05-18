@@ -11,6 +11,10 @@ import geminiRoutes from './routes/gemini';
 import authRoutes from './routes/authRoutes';
 import mongoose from "mongoose";
 import {ConnectionOptions} from "node:tls";
+import UserModel from './models/User'; // ✅ path to your Mongoose model
+import fileRoutes from './routes/fileRoute';
+
+
 
 
 const logger = winston.createLogger({
@@ -56,6 +60,8 @@ app.use('/api/ai', geminiRoutes);
 
 app.use('/auth', authRoutes);
 
+app.use('/api/user', fileRoutes);
+
 const server = http.createServer(app)
 const io = new Server(server, {
 	cors: {
@@ -94,12 +100,19 @@ function getUserBySocketId(socketId: SocketId): User | null {
 	return user
 }
 
+
+
 io.on("connection", (socket) => {
 	logger.info(`Client connected: ${socket.id}`);
 
 	
 	// Handle user actions
-	socket.on(SocketEvent.JOIN_REQUEST, ({ roomId, username }) => {
+	socket.on(SocketEvent.JOIN_REQUEST, (payload) => {
+		console.log("🔥 Full payload received from client:", payload);
+
+		const { roomId, username, authUsername } = payload;
+		console.log("Authenticated user:", authUsername);
+		socket.data.authUsername = authUsername;
 		// Log the received data for debugging
 		logger.info("Join-request received", { roomId, username });
 
@@ -232,7 +245,7 @@ io.on("connection", (socket) => {
 			.emit(SocketEvent.FILE_CREATED, { parentDirId, newFile })
 	})
 
-	socket.on(SocketEvent.FILE_UPDATED, ({ fileId, newContent }) => {
+	socket.on(SocketEvent.FILE_UPDATED, async ({ fileId, newContent, fileName }) => {
 		const roomId = getRoomId(socket.id)
 		if (!roomId) return
 
@@ -243,6 +256,22 @@ io.on("connection", (socket) => {
 			fileId,
 			newContent,
 		})
+
+		// ✅ Save to MongoDB if user is authenticated
+		const authUsername = socket.data.authUsername;
+		if (authUsername) {
+			try {
+				await UserModel.updateOne(
+					{ username: authUsername },
+					{ $set: { [`files.${fileId}`]: { content: newContent, name: fileName } } },
+					{ upsert: true }
+				);
+				logger.info(`✅ File saved for ${authUsername}: ${fileName}`);
+				logger.info(`File saved to DB for user ${authUsername}`, { fileId });
+			} catch (error) {
+				logger.error("❌ Failed to save file to DB", { error });
+			}
+		}
 	})
 
 	socket.on(SocketEvent.FILE_RENAMED, ({ fileId, newName }) => {
@@ -392,6 +421,7 @@ io.on("connection", (socket) => {
 })
 
 const PORT = process.env.PORT || 3000
+
 
 app.get("/", (req: Request, res: Response) => {
 	// Send the index.html file

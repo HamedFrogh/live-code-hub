@@ -1,3 +1,4 @@
+
 type Id = string
 type FileName = string
 type FileContent = string
@@ -29,6 +30,11 @@ interface FileContext {
     renameFile: (fileId: Id, newName: FileName) => boolean
     deleteFile: (fileId: Id) => void
     downloadFilesAndFolders: () => void
+    setOpenFiles: (files: FileSystemItem[]) => void;
+    setFileStructure: React.Dispatch<React.SetStateAction<FileSystemItem>>;
+
+
+
 }
 
 export { FileSystemItem, FileContent, FileContext, Id, FileName }

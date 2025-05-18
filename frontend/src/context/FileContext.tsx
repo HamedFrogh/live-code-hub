@@ -426,6 +426,7 @@ function FileContextProvider({ children }: { children: ReactNode }) {
 
     const updateFileContent = useCallback(
         (fileId: string, newContent: string) => {
+            const updatedFile = openFiles.find((file) => file.id === fileId);
             // Recursive function to find and update the file
             const updateFile = (directory: FileSystemItem): FileSystemItem => {
                 if (directory.type === "file" && directory.id === fileId) {
@@ -466,7 +467,16 @@ function FileContextProvider({ children }: { children: ReactNode }) {
                     }),
                 )
             }
+
+            // ✅ Emit actual file name + content to backend
+            socket.emit(SocketEvent.FILE_UPDATED, {
+                fileId,
+                newContent,
+                fileName: updatedFile?.name || "Untitled", // ✅ send filename with extension
+            });
         },
+
+
         [openFiles],
     )
 
@@ -799,6 +809,8 @@ function FileContextProvider({ children }: { children: ReactNode }) {
                 renameFile,
                 deleteFile,
                 downloadFilesAndFolders,
+                setOpenFiles,
+                setFileStructure,
             }}
         >
             {children}

@@ -1,17 +1,26 @@
 import { useAppContext } from "@/context/AppContext"
 import { useSocket } from "@/context/SocketContext"
-import { SocketEvent } from "@/types/socket"
+//import { SocketEvent } from "@/types/socket"
 import { USER_STATUS } from "@/types/user"
 import { ChangeEvent, FormEvent, useEffect, useRef } from "react"
 import { toast } from "react-hot-toast"
 import { useLocation, useNavigate } from "react-router-dom"
 import { v4 as uuidv4 } from "uuid"
 import logo from "@/assets/logo.svg"
+import { useFileSystem } from "@/context/FileContext";
+import { FileSystemItem } from "@/types/file";
+
+
+
+
+
+
+
 
 const FormComponent = () => {
     const location = useLocation()
     const { currentUser, setCurrentUser, status, setStatus } = useAppContext()
-    const { socket } = useSocket()
+    const { socket, emitJoinRequest } = useSocket()
 
     const usernameRef = useRef<HTMLInputElement | null>(null)
     const navigate = useNavigate()
@@ -45,14 +54,74 @@ const FormComponent = () => {
         return true
     }
 
-    const joinRoom = (e: FormEvent<HTMLFormElement>) => {
+
+
+    const joinRoom = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         if (status === USER_STATUS.ATTEMPTING_JOIN) return
         if (!validateForm()) return
         toast.loading("Joining room...")
         setStatus(USER_STATUS.ATTEMPTING_JOIN)
-        socket.emit(SocketEvent.JOIN_REQUEST, currentUser)
+
+        console.log("⬆️ Sending to emitJoinRequest:", {
+            roomId: currentUser.roomId,
+            username: currentUser.username,
+            token: localStorage.getItem("token")
+        });
+        console.log("📤 Calling emitJoinRequest...");
+        emitJoinRequest(currentUser.roomId, currentUser.username); // ✅ Uses your decoded logic
+
+
+
+
+
     }
+    const { setOpenFiles, setActiveFile, setFileStructure } = useFileSystem();
+
+    useEffect(() => {
+
+        const fetchSavedFiles = async () => {
+            const authUsername = localStorage.getItem("token")
+                ? JSON.parse(atob(localStorage.getItem("token")!.split('.')[1])).username
+                : null;
+
+            if (!authUsername) return;
+
+            try {
+                const res = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/user/files/${authUsername}`);
+                const data = await res.json();
+
+                const openFiles: FileSystemItem[] = Object.entries(data.files || {}).map(
+                    ([id, file]) => {
+                        const { name, content } = file as { name: string; content: string };
+                        return {
+                            id,
+                            name: name || `Untitled-${id.slice(0, 4)}`, // ✅ actual filename with extension
+                            type: "file" as const,
+                            content: content || "",
+                        };
+                    }
+                );
+
+                if (openFiles.length > 0) {
+                    setOpenFiles(openFiles);
+                    setActiveFile(openFiles[0]);
+                    setFileStructure({
+                        id: "root",
+                        name: "Root",
+                        type: "directory",
+                        isOpen: true,
+                        children: openFiles,
+                    });
+
+                }
+            } catch (err) {
+                console.error("❌ Failed to fetch saved files:", err);
+            }
+        };
+
+        fetchSavedFiles();
+    }, []);
 
     useEffect(() => {
         if (currentUser.roomId.length > 0) return

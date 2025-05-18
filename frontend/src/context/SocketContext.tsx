@@ -17,6 +17,11 @@ import { toast } from "react-hot-toast"
 import { Socket, io } from "socket.io-client"
 import { useAppContext } from "./AppContext"
 
+
+
+
+
+
 const SocketContext = createContext<SocketContextType | null>(null)
 
 export const useSocket = (): SocketContextType => {
@@ -28,6 +33,9 @@ export const useSocket = (): SocketContextType => {
 }
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL
+
+
+
 
 const SocketProvider = ({ children }: { children: ReactNode }) => {
     const {
@@ -45,6 +53,40 @@ const SocketProvider = ({ children }: { children: ReactNode }) => {
             }),
         [],
     )
+
+
+
+
+    const emitJoinRequest = (roomId: string, username: string) => {
+        const token = localStorage.getItem("token");
+        let authUsername: string | null = null;
+
+        try {
+            if (token) {
+                const base64Payload = token.split('.')[1];
+                const decodedPayload = JSON.parse(atob(base64Payload));
+                authUsername = decodedPayload.username;
+            }
+        } catch (e) {
+            console.error("❌ Failed to decode token", e);
+        }
+
+        // Add FULL confirmation log
+        console.log("✅ Emitting JOIN_REQUEST with:", {
+            roomId,
+            username,
+            authUsername
+        });
+
+        socket.emit("join-request", {
+            roomId,
+            username,
+            authUsername
+        });
+    };
+
+
+
 
     const handleError = useCallback(
         (err: any) => {
@@ -133,11 +175,13 @@ const SocketProvider = ({ children }: { children: ReactNode }) => {
         <SocketContext.Provider
             value={{
                 socket,
+                emitJoinRequest, // make this available
             }}
         >
             {children}
         </SocketContext.Provider>
     )
+
 }
 
 export { SocketProvider }

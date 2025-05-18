@@ -30,6 +30,7 @@ enum SocketEvent {
 
 interface SocketContext {
     socket: Socket
+    emitJoinRequest: (roomId: string, username: string) => void
 }
 
 export { SocketEvent, SocketContext, SocketId }
