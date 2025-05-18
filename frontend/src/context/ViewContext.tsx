@@ -44,7 +44,7 @@ function ViewContextProvider({ children }: { children: ReactNode }) {
         [VIEWS.SETTINGS]: <IoSettingsOutline size={28} />,
         [VIEWS.CHATS]: <PiChats size={30} />,
         [VIEWS.RUN]: <PiPlay size={28} />,
-        [VIEWS.ASSISTANT]: <PiBrain />, // ✅ Add this
+        [VIEWS.ASSISTANT]: <PiBrain size={30} />, // ✅ Add this
         
     })
 

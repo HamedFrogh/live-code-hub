@@ -42,6 +42,21 @@ const AIAssistant: React.FC = () => {
     }, [username]);
 
 
+    const handleReset = async () => {
+        if (!username) return;
+
+        const confirmed = window.confirm("Are you sure you want to delete your chat history?");
+        if (!confirmed) return;
+
+        try {
+            await axios.delete(`/api/ai/history/${username}`);
+            setMessages([]);
+        } catch (err) {
+            console.error('Failed to reset chat:', err);
+        }
+    };
+
+
     // Scroll to bottom on message update
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -78,6 +93,12 @@ const AIAssistant: React.FC = () => {
     return (
         <div className="w-full max-w-xl mx-auto bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg shadow p-4 flex flex-col h-[70vh]">
             <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2">AI Assistant</h2>
+            <button
+                onClick={handleReset}
+                className="text-sm text-red-500 hover:underline ml-auto"
+            >
+                Clear Chat
+            </button>
             <div className="flex-1 overflow-y-auto space-y-2 p-2 border rounded bg-gray-50 dark:bg-gray-800">
                 {messages.map((msg, i) => (
                     <div

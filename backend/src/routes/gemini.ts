@@ -63,4 +63,17 @@ router.post('/ask', async (req, res) => {
     }
 });
 
+
+
+// DELETE /api/ai/history/:username
+router.delete('/history/:username', async (req, res) => {
+    try {
+        const result = await ChatHistory.deleteOne({ username: req.params.username });
+        res.json({ success: true, deletedCount: result.deletedCount });
+    } catch (error) {
+        console.error("Error deleting chat history:", error);
+        res.status(500).json({ error: "Failed to delete chat history" });
+    }
+});
+
 export default router;
