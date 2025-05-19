@@ -1,9 +1,8 @@
 import { useRunCode } from "@/context/RunCodeContext"
 import useResponsive from "@/hooks/useResponsive"
-import { ChangeEvent } from "react"
 import toast from "react-hot-toast"
 import { LuCopy } from "react-icons/lu"
-import { PiCaretDownBold } from "react-icons/pi"
+
 
 function RunView() {
     const { viewHeight } = useResponsive()
@@ -11,16 +10,11 @@ function RunView() {
         setInput,
         output,
         isRunning,
-        supportedLanguages,
         selectedLanguage,
-        setSelectedLanguage,
         runCode,
     } = useRunCode()
 
-    const handleLanguageChange = (e: ChangeEvent<HTMLSelectElement>) => {
-        const lang = JSON.parse(e.target.value)
-        setSelectedLanguage(lang)
-    }
+
 
     const copyOutput = () => {
         navigator.clipboard.writeText(output)
@@ -34,32 +28,11 @@ function RunView() {
         >
             <h1 className="view-title">Run Code</h1>
             <div className="flex h-[90%] w-full flex-col items-end gap-2 md:h-[92%]">
-                <div className="relative w-full">
-                    <select
-                        className="w-full rounded-md border-none bg-darkHover px-4 py-2 text-white outline-none"
-                        value={JSON.stringify(selectedLanguage)}
-                        onChange={handleLanguageChange}
-                    >
-                        {supportedLanguages
-                            .sort((a, b) => (a.language > b.language ? 1 : -1))
-                            .map((lang, i) => {
-                                return (
-                                    <option
-                                        key={i}
-                                        value={JSON.stringify(lang)}
-                                    >
-                                        {lang.language +
-                                            (lang.version
-                                                ? ` (${lang.version})`
-                                                : "")}
-                                    </option>
-                                )
-                            })}
-                    </select>
-                    <PiCaretDownBold
-                        size={16}
-                        className="absolute bottom-3 right-4 z-10 text-white"
-                    />
+                <div className="w-full rounded-md bg-darkHover px-4 py-2 text-white text-sm">
+                    Detected Language: {" "}
+                    <span className="font-semibold">
+                        {selectedLanguage.language || "Unknown"}
+                    </span>
                 </div>
                 <textarea
                     className="min-h-[120px] w-full resize-none rounded-md border-none bg-darkHover p-2 text-white outline-none"

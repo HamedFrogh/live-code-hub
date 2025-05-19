@@ -468,6 +468,14 @@ function FileContextProvider({ children }: { children: ReactNode }) {
                 )
             }
 
+            // ✅ Add this block:
+            if (activeFile?.id === fileId) {
+                setActiveFile({
+                    ...activeFile,
+                    content: newContent,
+                });
+            }
+
             // ✅ Emit actual file name + content to backend
             socket.emit(SocketEvent.FILE_UPDATED, {
                 fileId,
@@ -477,7 +485,7 @@ function FileContextProvider({ children }: { children: ReactNode }) {
         },
 
 
-        [openFiles],
+        [openFiles, activeFile, socket],
     )
 
     const renameFile = useCallback(
@@ -550,6 +558,8 @@ function FileContextProvider({ children }: { children: ReactNode }) {
         },
         [activeFile?.id, socket],
     )
+
+
 
     const deleteFile = useCallback(
         (fileId: string, sendToSocket: boolean = true) => {
@@ -811,6 +821,11 @@ function FileContextProvider({ children }: { children: ReactNode }) {
                 downloadFilesAndFolders,
                 setOpenFiles,
                 setFileStructure,
+                saveActiveFile: () => {
+                    if (!activeFile) return;
+                    updateFileContent(activeFile.id, activeFile.content || "");
+                    toast.success(`Saved "${activeFile.name}"`);
+                },
             }}
         >
             {children}

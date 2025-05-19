@@ -21,7 +21,7 @@ function FileTab() {
 
     const changeActiveFile = (fileId: string) => {
         // If the file is already active, do nothing
-        if (activeFile?.id === fileId) return
+        // if (activeFile?.id === fileId) return
 
         updateFileContent(activeFile?.id || "", activeFile?.content || "")
 

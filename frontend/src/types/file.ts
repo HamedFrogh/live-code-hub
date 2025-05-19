@@ -32,6 +32,7 @@ interface FileContext {
     downloadFilesAndFolders: () => void
     setOpenFiles: (files: FileSystemItem[]) => void;
     setFileStructure: React.Dispatch<React.SetStateAction<FileSystemItem>>;
+    saveActiveFile: () => void;
 
 
 

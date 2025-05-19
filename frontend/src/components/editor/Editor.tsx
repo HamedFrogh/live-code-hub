@@ -5,7 +5,6 @@ import { useSocket } from "@/context/SocketContext"
 import usePageEvents from "@/hooks/usePageEvents"
 import useResponsive from "@/hooks/useResponsive"
 import { editorThemes } from "@/resources/Themes"
-import { FileSystemItem } from "@/types/file"
 import { SocketEvent } from "@/types/socket"
 import { color } from "@uiw/codemirror-extensions-color"
 import { hyperLink } from "@uiw/codemirror-extensions-hyper-link"
@@ -21,7 +20,7 @@ import { cursorTooltipBaseTheme, tooltipField } from "./tooltip"
 
 function Editor() {
     const { users, currentUser } = useAppContext()
-    const { activeFile, setActiveFile } = useFileSystem()
+    const { activeFile, updateFileContent } = useFileSystem()
     const { theme, language, fontSize } = useSettings()
     const { socket } = useSocket()
     const { viewHeight } = useResponsive()
@@ -35,8 +34,8 @@ function Editor() {
     const onCodeChange = (code: string, view: ViewUpdate) => {
         if (!activeFile) return
 
-        const file: FileSystemItem = { ...activeFile, content: code }
-        setActiveFile(file)
+        // Sync content directly to file system
+        updateFileContent(activeFile.id, code)
         const cursorPosition = view.state?.selection?.main?.head
         socket.emit(SocketEvent.TYPING_START, { cursorPosition })
         socket.emit(SocketEvent.FILE_UPDATED, {

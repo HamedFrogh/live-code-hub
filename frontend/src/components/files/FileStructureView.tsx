@@ -20,6 +20,7 @@ import {
 } from "react-icons/ri"
 import RenameView from "./RenameView"
 import useResponsive from "@/hooks/useResponsive"
+import { toast } from "react-hot-toast"
 
 function FileStructureView() {
     const { fileStructure, createFile, createDirectory, collapseDirectories } =
@@ -233,7 +234,7 @@ const File = ({
     item: FileSystemItem
     setSelectedDirId: (id: Id) => void
 }) => {
-    const { deleteFile, openFile } = useFileSystem()
+    const { deleteFile, openFile, updateFileContent, openFiles } = useFileSystem()
     const [isEditing, setEditing] = useState<boolean>(false)
     const { setIsSidebarOpen } = useViews()
     const { isMobile } = useWindowDimensions()
@@ -268,6 +269,17 @@ const File = ({
         const isConfirmed = confirm(`Are you sure you want to delete file?`)
         if (isConfirmed) {
             deleteFile(id)
+        }
+    }
+
+    const handleSaveFile = (e: MouseEvent) => {
+        e.stopPropagation()
+        const openVersion = openFiles.find((f) => f.id === item.id)
+        if (openVersion) {
+            updateFileContent(item.id, openVersion.content || "")
+            toast.success(`Saved ${item.name}`)
+        } else {
+            toast.error(`${item.name} must be opened to save`)
         }
     }
 
@@ -319,6 +331,13 @@ const File = ({
                     {item.name}
                 </p>
             )}
+            <button
+                className="ml-2 px-2 py-0.5 text-xs bg-green-600 hover:bg-green-700 text-white rounded"
+                title="Save file"
+                onClick={handleSaveFile}
+            >
+                💾
+            </button>
 
             {/* Context Menu For File*/}
             {menuOpen && (

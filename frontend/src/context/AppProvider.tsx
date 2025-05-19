@@ -1,8 +1,7 @@
 import { ReactNode } from "react"
 import { AppContextProvider } from "./AppContext.js"
 import { ChatContextProvider } from "./ChatContext.jsx"
-import { FileContextProvider } from "./FileContext.jsx"
-import { RunCodeContextProvider } from "./RunCodeContext.jsx"
+
 import { SettingContextProvider } from "./SettingContext.jsx"
 import { SocketProvider } from "./SocketContext.jsx"
 import { ViewContextProvider } from "./ViewContext.js"
@@ -13,13 +12,9 @@ function AppProvider({ children }: { children: ReactNode }) {
             <SocketProvider>
                 <SettingContextProvider>
                     <ViewContextProvider>
-                        <FileContextProvider>
-                            <RunCodeContextProvider>
-                                <ChatContextProvider>
-                                    {children}
-                                </ChatContextProvider>
-                            </RunCodeContextProvider>
-                        </FileContextProvider>
+                        <ChatContextProvider>
+                            {children}
+                        </ChatContextProvider>
                     </ViewContextProvider>
                 </SettingContextProvider>
             </SocketProvider>
