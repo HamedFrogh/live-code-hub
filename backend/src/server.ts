@@ -287,7 +287,7 @@ io.on("connection", (socket) => {
 		})
 	})
 
-	socket.on(SocketEvent.FILE_DELETED, ({ fileId }) => {
+	socket.on(SocketEvent.FILE_DELETED, async ({ fileId }) => {
 		const roomId = getRoomId(socket.id)
 		if (!roomId) return
 
@@ -295,6 +295,20 @@ io.on("connection", (socket) => {
 
 
 		socket.broadcast.to(roomId).emit(SocketEvent.FILE_DELETED, { fileId })
+
+		// ✅ Also delete from MongoDB if user is authenticated
+		const authUsername = socket.data.authUsername
+		if (authUsername) {
+			try {
+				await UserModel.updateOne(
+					{ username: authUsername },
+					{ $unset: { [`files.${fileId}`]: "" } }
+				)
+				logger.info(`🗑️ File deleted from DB for user ${authUsername}`, { fileId })
+			} catch (error) {
+				logger.error("❌ Failed to delete file from DB", { error })
+			}
+		}
 	})
 
 	// Handle user status
