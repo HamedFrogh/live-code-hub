@@ -1,16 +1,33 @@
-import mongoose from 'mongoose';
+import mongoose, { Document, Schema } from 'mongoose';
 
-const UserSchema = new mongoose.Schema({
+interface IUser extends Document {
+    username: string;
+    email?: string;
+    password?: string;
+    googleId?: string;
+    files: Map<string, { name: string; content: string }>;
+}
+
+const FileSchema = new Schema({
+    name: { type: String },
+    content: { type: String },
+});
+
+const UserSchema = new mongoose.Schema<IUser>({
     username: { type: String, required: true, unique: true },
-    password: { type: String, required: true },
+    email: String,
+    password: {
+        type: String,
+        required: function (this: IUser) {
+            return !this.googleId;
+        },
+    },
+    googleId: String,
     files: {
         type: Map,
-        of: new mongoose.Schema({
-            name: {type: String},
-            content: {type: String},
-        }),
+        of: FileSchema,
         default: {},
     },
 });
 
-export default mongoose.model('User', UserSchema);
+export default mongoose.model<IUser>('User', UserSchema);

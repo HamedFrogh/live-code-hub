@@ -4,19 +4,30 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="556f231e-506a-4626-af64-fbe7673f9325" name="Changes" comment="">
+    <list default="true" id="556f231e-506a-4626-af64-fbe7673f9325" name="Changes" comment="file syncing issues solved">
+      <change beforePath="$PROJECT_DIR$/.idea/shelf/Uncommitted_changes_before_Update_at_5_10_2025_8_00_PM__Changes_1.xml" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/logs/server.log" beforeDir="false" afterPath="$PROJECT_DIR$/backend/logs/server.log" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/backend/package-lock.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/backend/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/src/models/User.ts" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/models/User.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/src/routes/authRoutes.ts" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/routes/authRoutes.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/src/server.ts" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/server.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/package-lock.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/components/sidebar/Sidebar.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/sidebar/Sidebar.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/context/ViewContext.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/context/ViewContext.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/pages/HomePage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/HomePage.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/types/view.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/types/view.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/App.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/App.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/components/sidebar/sidebar-views/SettingsView.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/sidebar/sidebar-views/SettingsView.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/context/FileContext.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/context/FileContext.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/main.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/main.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/Login.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/Login.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/theme/ColorModeIconDropdown.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/ColorModeIconDropdown.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/theme/ColorModeSelect.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/ColorModeSelect.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/theme/customizations/dataDisplay.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/customizations/dataDisplay.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/theme/customizations/feedback.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/customizations/feedback.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/theme/customizations/inputs.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/customizations/inputs.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/theme/customizations/navigation.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/customizations/navigation.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/theme/customizations/surfaces.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/customizations/surfaces.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/utils/customMapping.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/utils/customMapping.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/vite.config.mts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/vite.config.mts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -28,8 +39,8 @@
     <option name="RECENT_TEMPLATES">
       <list>
         <option value="CSS File" />
-        <option value="TypeScript File" />
         <option value="TypeScript JSX File" />
+        <option value="TypeScript File" />
       </list>
     </option>
   </component>
@@ -70,7 +81,7 @@
     &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
     &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
     &quot;prettierjs.PrettierConfiguration.Package&quot;: &quot;D:\\FinalDiploma\\live-code-hub\\frontend\\node_modules\\prettier&quot;,
-    &quot;ts.external.directory.path&quot;: &quot;D:\\FinalDiploma\\live-code-hub\\backend\\node_modules\\typescript\\lib&quot;,
+    &quot;ts.external.directory.path&quot;: &quot;D:\\FinalDiploma\\live-code-hub\\frontend\\node_modules\\typescript\\lib&quot;,
     &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
 }</component>
@@ -88,7 +99,7 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-js-predefined-d6986cc7102b-1632447f56bf-JavaScript-WS-243.26053.12" />
+        <option value="bundled-js-predefined-d6986cc7102b-6a121458b545-JavaScript-WS-251.25410.117" />
       </set>
     </attachedChunks>
   </component>
@@ -131,6 +142,7 @@
       <workItem from="1747337534229" duration="1007000" />
       <workItem from="1747338865802" duration="5439000" />
       <workItem from="1747388941698" duration="3809000" />
+      <workItem from="1747994419380" duration="862000" />
     </task>
     <servers />
   </component>

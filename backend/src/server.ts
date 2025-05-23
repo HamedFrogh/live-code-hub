@@ -13,6 +13,9 @@ import mongoose from "mongoose";
 import {ConnectionOptions} from "node:tls";
 import UserModel from './models/User'; // ✅ path to your Mongoose model
 import fileRoutes from './routes/fileRoute';
+import passport from "passport";
+import './passportConfig';
+import session from "express-session";
 
 
 
@@ -61,6 +64,16 @@ app.use('/api/ai', geminiRoutes);
 app.use('/auth', authRoutes);
 
 app.use('/api/user', fileRoutes);
+
+app.use(session({
+	secret: process.env.SESSION_SECRET!,
+	resave: false,
+	saveUninitialized: false,
+}));
+
+app.use(passport.initialize());
+app.use(passport.session());
+
 
 const server = http.createServer(app)
 const io = new Server(server, {

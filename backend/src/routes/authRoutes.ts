@@ -2,6 +2,7 @@ import express from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import User from '../models/User';
+import passport from "passport";
 
 const router = express.Router();
 
@@ -42,6 +43,11 @@ router.post('/login', async (req, res): Promise<any> => {
             return res.status(404).json({ message: 'User not found' });
         }
 
+        if (!user.password) {
+            return res.status(400).json({ message: 'This user does not have a password. Try Google login.' });
+        }
+
+
         // Compare the password
         const isPasswordValid = await bcrypt.compare(password, user.password);
         if (!isPasswordValid) {
@@ -60,6 +66,24 @@ router.post('/login', async (req, res): Promise<any> => {
         res.status(500).json({ message: 'Error logging in', error });
     }
 });
+
+
+router.get("/google", passport.authenticate("google", { scope: ["profile", "email"] }));
+
+router.get(
+    "/google/callback",
+    passport.authenticate("google", { session: false }),
+    (req: any, res) => {
+        const jwt = require("jsonwebtoken");
+        const token = jwt.sign({ id: req.user._id, username: req.user.username  }, process.env.JWT_SECRET!, {
+            expiresIn: "7d",
+        });
+
+        const redirectUrl = `http://localhost:5173/google-success?token=${token}&username=${req.user.username}`;
+        res.redirect(redirectUrl);
+    }
+);
+
 
 
 export default router;

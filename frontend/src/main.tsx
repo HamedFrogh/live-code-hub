@@ -9,7 +9,8 @@ import {
     SettingContextProvider,
     SocketProvider,
     ViewContextProvider,
-} from "@/context" // or separate imports if needed
+} from "@/context"
+import AppTheme from "@/theme/AppTheme.tsx" // or separate imports if needed
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
     <AppContextProvider>
@@ -19,7 +20,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                     <FileContextProvider>
                         <RunCodeContextProvider>
                             <ChatContextProvider>
-                                <App />
+                                <AppTheme>
+                                    <App />
+                                </AppTheme>
                             </ChatContextProvider>
                         </RunCodeContextProvider>
                     </FileContextProvider>

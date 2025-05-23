@@ -1,7 +1,19 @@
 const customMapping: { [key: string]: string } = {
-    php: "php",
+    js: "javascript",
+    ts: "typescript",
+    py: "python",
+    java: "java",
+    cpp: "cpp",
+    c: "cpp",
+    go: "go",
     cs: "csharp",
-    // Maybe add more languages here
+    html: "html",
+    css: "css",
+    json: "json",
+    sh: "shell",
+    xml: "xml",
+    md: "markdown",
+    php: "php",
 }
 
 export default customMapping

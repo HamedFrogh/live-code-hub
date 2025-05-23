@@ -424,9 +424,25 @@ function FileContextProvider({ children }: { children: ReactNode }) {
         [fileStructure, socket],
     )
 
+    const findFileById = (directory: FileSystemItem, fileId: string): FileSystemItem | null => {
+        if (directory.type === "file" && directory.id === fileId) return directory;
+        if (directory.children) {
+            for (const child of directory.children) {
+                const found = findFileById(child, fileId);
+                if (found) return found;
+            }
+        }
+        return null;
+    };
+
     const updateFileContent = useCallback(
-        (fileId: string, newContent: string) => {
-            const updatedFile = openFiles.find((file) => file.id === fileId);
+        (fileId: string, newContent: string, source: "local" | "remote" = "local") => {
+            let updatedFile: FileSystemItem | null | undefined = openFiles.find((file) => file.id === fileId);
+            if (!updatedFile) {
+                updatedFile = findFileById(fileStructure, fileId);
+            }
+
+
             // Recursive function to find and update the file
             const updateFile = (directory: FileSystemItem): FileSystemItem => {
                 if (directory.type === "file" && directory.id === fileId) {
@@ -476,16 +492,16 @@ function FileContextProvider({ children }: { children: ReactNode }) {
                 });
             }
 
-            // ✅ Emit actual file name + content to backend
-            socket.emit(SocketEvent.FILE_UPDATED, {
-                fileId,
-                newContent,
-                fileName: updatedFile?.name || "Untitled", // ✅ send filename with extension
-            });
+            // ✅ Only emit if it's a local update (not a remote broadcast)
+            if (source === "local") {
+                socket.emit(SocketEvent.FILE_UPDATED, {
+                    fileId,
+                    newContent,
+                    fileName: updatedFile?.name || "Untitled",
+                });
+            }
         },
-
-
-        [openFiles, activeFile, socket],
+        [openFiles, activeFile, socket, fileStructure],
     )
 
     const renameFile = useCallback(
@@ -739,7 +755,7 @@ function FileContextProvider({ children }: { children: ReactNode }) {
 
     const handleFileUpdated = useCallback(
         ({ fileId, newContent }: { fileId: Id; newContent: FileContent }) => {
-            updateFileContent(fileId, newContent)
+            updateFileContent(fileId, newContent, "remote")
             // Update the content of the active file if it's the same file
             if (activeFile?.id === fileId) {
                 setActiveFile({ ...activeFile, content: newContent })
