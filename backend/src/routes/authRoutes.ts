@@ -14,8 +14,13 @@ router.post('/register', async (req, res): Promise<any> => {
         // Check if the user already exists
         const existingUser = await User.findOne({ username });
         if (existingUser) {
-            return res.status(400).json({ message: 'User already exists' });
+            if (existingUser.password) {
+                return res.status(400).json({ message: 'User already registered. Please login.' });
+            } else {
+                return res.status(400).json({ message: 'This username is already linked to a Google account. Please login using Google.' });
+            }
         }
+
 
         // Hash the password
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -40,12 +45,14 @@ router.post('/login', async (req, res): Promise<any> => {
         // Check if the user exists
         const user = await User.findOne({ username });
         if (!user) {
-            return res.status(404).json({ message: 'User not found' });
+            return res.status(404).json({ message: 'User not found. Please sign up first.' });
         }
 
         if (!user.password) {
-            return res.status(400).json({ message: 'This user does not have a password. Try Google login.' });
+            return res.status(400).json({ message: 'This account was created with Google login. Please log in using Google.' });
         }
+
+
 
 
         // Compare the password
@@ -68,19 +75,36 @@ router.post('/login', async (req, res): Promise<any> => {
 });
 
 
-router.get("/google", passport.authenticate("google", { scope: ["profile", "email"] }));
+router.get("/google/signup", passport.authenticate("google-signup", { scope: ["profile", "email"] }));
+router.get("/google/login", passport.authenticate("google-login", { scope: ["profile", "email"] }));
+
 
 router.get(
-    "/google/callback",
-    passport.authenticate("google", { session: false }),
-    (req: any, res) => {
-        const jwt = require("jsonwebtoken");
-        const token = jwt.sign({ id: req.user._id, username: req.user.username  }, process.env.JWT_SECRET!, {
-            expiresIn: "7d",
-        });
+    "/google/signup/callback",
+    passport.authenticate("google-signup", {
+        failureRedirect: "http://localhost:5173/login?error=already_registered",
+        session: false,
+    }),
+    (_req, res) => {
+        // Redirect to login after successful signup
+        res.redirect("http://localhost:5173/login?info=signup_success");
+    }
+);
 
-        const redirectUrl = `http://localhost:5173/google-success?token=${token}&username=${req.user.username}`;
-        res.redirect(redirectUrl);
+router.get(
+    "/google/login/callback",
+    passport.authenticate("google-login", {
+        failureRedirect: "http://localhost:5173/login?error=not_registered",
+        session: false,
+    }),
+    (req: any, res) => {
+        const token = jwt.sign(
+            { id: req.user._id, username: req.user.username },
+            process.env.JWT_SECRET!,
+            { expiresIn: "7d" }
+        );
+
+        res.redirect(`http://localhost:5173/google-success?token=${token}&username=${req.user.username}`);
     }
 );
 

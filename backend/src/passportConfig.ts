@@ -4,31 +4,58 @@ import UserModel from "./models/User";
 
 // Use the Google OAuth 2.0 strategy
 passport.use(
+    "google-signup",
     new GoogleStrategy(
         {
             clientID: process.env.GOOGLE_CLIENT_ID!,
             clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-            callbackURL: "/auth/google/callback",
+            callbackURL: "/auth/google/signup/callback",
         },
         async (accessToken, refreshToken, profile: Profile, done) => {
             try {
-                let user = await UserModel.findOne({ googleId: profile.id });
+                const existingUser = await UserModel.findOne({ googleId: profile.id });
 
-                if (!user) {
-                    // Initialize new Google user with an empty file map
-                    user = new UserModel({
-                        username: profile.displayName,
-                        googleId: profile.id,
-                        email: profile.emails?.[0]?.value || undefined,
-                        files: new Map(), // ✅ important for file-saving logic
-                    });
-                    await user.save();
+                if (existingUser) {
+                    return done(null, false, { message: "already_registered" });
+
                 }
+                const newUser = new UserModel({
+                    username: profile.emails?.[0]?.value,
+                    email: profile.emails?.[0]?.value,
+                    googleId: profile.id,
+                    files: new Map(),
+                });
 
-                done(null, user);
+
+                await newUser.save();
+                done(null, newUser);
+
             } catch (err) {
                 done(err as Error, undefined);
             }
         }
     )
+);
+
+// Google Login Strategy
+passport.use(
+    "google-login",
+    new GoogleStrategy({
+            clientID: process.env.GOOGLE_CLIENT_ID!,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+            callbackURL: "/auth/google/login/callback",
+        },
+        async (accessToken, refreshToken, profile: Profile, done) => {
+            try {
+                const user = await UserModel.findOne({ googleId: profile.id });
+
+                if (!user) {
+                    return done(null, false, { message: "not_registered" });
+                }
+
+                done(null, user);
+            } catch (error) {
+                done(error as Error, undefined);
+            }
+        })
 );

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import axios from 'axios';
+import axios, { AxiosError } from "axios"
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -15,8 +15,9 @@ import { styled } from '@mui/material/styles';
 import AppTheme from '../theme/AppTheme';
 import ColorModeSelect from '../theme/ColorModeSelect';
 import { GoogleIcon, FacebookIcon } from '../components/CustomIcons';
-import { useEffect } from 'react';
+import { useEffect, useState } from "react"
 import { useNavigate } from 'react-router-dom';
+import { Modal } from "@mui/material"
 
 
 const Card = styled(MuiCard)(({ theme }) => ({
@@ -66,6 +67,8 @@ export default function Login(props: { disableCustomTheme?: boolean }) {
     const [password, setPassword] = React.useState('');
     const [error, setError] = React.useState('');
     const navigate = useNavigate();
+    const [popupMessage, setPopupMessage] = useState<string | null>(null);
+    const [open, setOpen] = useState(false);
 
 
     useEffect(() => {
@@ -75,8 +78,36 @@ export default function Login(props: { disableCustomTheme?: boolean }) {
         }
     }, [navigate]);
 
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const error = params.get("error");
+        const info = params.get("info");
+
+        if (error === "not_registered") {
+            setPopupMessage("You are not registered yet. Please sign up with Google.");
+            setOpen(true);
+        }
+
+        if (error === "already_registered") {
+            setPopupMessage("You are already registered. Please login with Google.");
+            setOpen(true);
+        }
+
+        if (info === "signup_success") {
+            setPopupMessage("Signup successful! Please login with Google.");
+            setOpen(true);
+        }
+    }, [location.search]);
+
+    const handleClose = () => {
+        setOpen(false);
+        // Optionally remove query from URL
+        navigate("/login", { replace: true });
+    };
+
+
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
+        event.preventDefault()
 
         // if (!email || !/\S+@\S+\.\S+/.test(email)) {
         //     setError('Please enter a valid email address.');
@@ -88,105 +119,174 @@ export default function Login(props: { disableCustomTheme?: boolean }) {
         // }
 
         try {
-            const response = await axios.post('/auth/login', { username: email, password });
-            localStorage.setItem('token', response.data.token);
-            localStorage.setItem('username', response.data.username);
-            alert('Login successful!');
-            window.location.href = '/';
-        } catch (err) {
-            setError('Invalid credentials');
+            const response = await axios.post("/auth/login", {
+                username: email,
+                password,
+            })
+            localStorage.setItem("token", response.data.token)
+            localStorage.setItem("username", response.data.username)
+            alert("Login successful!")
+            window.location.href = "/"
+        } catch (err: unknown) {
+            const axiosError = err as AxiosError<{ message: string }>
+            const errorMessage =
+                axiosError.response?.data?.message || "Login failed"
+            setError(errorMessage)
+
+            // Optional: Redirect to login if message says "Please login"
+            if (errorMessage.includes("login")) {
+                setTimeout(() => {
+                    navigate("/login") // ⬅️ redirect to login after short delay
+                }, 2500)
+            }
         }
-    };
+    }
 
     return (
-        <AppTheme {...props}>
-            <CssBaseline enableColorScheme />
-            <SignInContainer direction="column" justifyContent="space-between">
-                <ColorModeSelect sx={{ position: 'fixed', top: '1rem', right: '1rem' }} />
-                <Card variant="outlined">
+        <>
 
-                    <Typography
-                        component="h1"
-                        variant="h4"
-                        sx={{ width: '100%', fontSize: 'clamp(2rem, 10vw, 2.15rem)' }}
-                    >
-                        Sign in
-                    </Typography>
-                    <Box
-                        component="form"
-                        onSubmit={handleSubmit}
-                        noValidate
-                        sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            width: '100%',
-                            gap: 2,
-                        }}
-                    >
-                        <FormControl>
-                            <FormLabel htmlFor="email">Email</FormLabel>
-                            <TextField
-                                id="email"
-                                type="email"
-                                name="email"
-                                placeholder="your@email.com"
-                                autoComplete="email"
-                                autoFocus
-                                required
-                                fullWidth
-                                variant="outlined"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                            />
-                        </FormControl>
-                        <FormControl>
-                            <FormLabel htmlFor="password">Password</FormLabel>
-                            <TextField
-                                name="password"
-                                placeholder="••••••"
-                                type="password"
-                                id="password"
-                                autoComplete="current-password"
-                                required
-                                fullWidth
-                                variant="outlined"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                            />
-                        </FormControl>
-                        {error && <Typography color="error" textAlign="center">{error}</Typography>}
-                        <Button type="submit" fullWidth variant="contained">
+            <AppTheme {...props}>
+                <CssBaseline enableColorScheme />
+                <SignInContainer
+                    direction="column"
+                    justifyContent="space-between"
+                >
+                    <ColorModeSelect
+                        sx={{ position: "fixed", top: "1rem", right: "1rem" }}
+                    />
+                    <Card variant="outlined">
+                        <Typography
+                            component="h1"
+                            variant="h4"
+                            sx={{
+                                width: "100%",
+                                fontSize: "clamp(2rem, 10vw, 2.15rem)",
+                            }}
+                        >
                             Sign in
-                        </Button>
-                    </Box>
-                    <Divider>or</Divider>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <Button
-                            fullWidth
-                            variant="outlined"
-                            startIcon={<GoogleIcon />}
-                            onClick={() => window.location.href = "http://localhost:3000/auth/google"}
-                        >
-                            Sign in with Google
-                        </Button>
-
-                        <Button
-                            fullWidth
-                            variant="outlined"
-                            startIcon={<FacebookIcon />}
-                            onClick={() => alert('Sign in with Facebook')}
-                        >
-                            Sign in with Facebook
-                        </Button>
-                        <Typography sx={{ textAlign: 'center' }}>
-                            Don&apos;t have an account?{' '}
-                            <Link href="/register" variant="body2" sx={{ alignSelf: 'center' }}>
-                                Sign up
-                            </Link>
                         </Typography>
-                    </Box>
-                </Card>
-            </SignInContainer>
-        </AppTheme>
-    );
+                        <Box
+                            component="form"
+                            onSubmit={handleSubmit}
+                            noValidate
+                            sx={{
+                                display: "flex",
+                                flexDirection: "column",
+                                width: "100%",
+                                gap: 2,
+                            }}
+                        >
+                            <FormControl>
+                                <FormLabel htmlFor="email">Email</FormLabel>
+                                <TextField
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    placeholder="your@email.com"
+                                    autoComplete="email"
+                                    autoFocus
+                                    required
+                                    fullWidth
+                                    variant="outlined"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                />
+                            </FormControl>
+                            <FormControl>
+                                <FormLabel htmlFor="password">
+                                    Password
+                                </FormLabel>
+                                <TextField
+                                    name="password"
+                                    placeholder="••••••"
+                                    type="password"
+                                    id="password"
+                                    autoComplete="current-password"
+                                    required
+                                    fullWidth
+                                    variant="outlined"
+                                    value={password}
+                                    onChange={(e) =>
+                                        setPassword(e.target.value)
+                                    }
+                                />
+                            </FormControl>
+                            {error && (
+                                <Typography color="error" textAlign="center">
+                                    {error}
+                                </Typography>
+                            )}
+                            <Button type="submit" fullWidth variant="contained">
+                                Sign in
+                            </Button>
+                        </Box>
+                        <Divider>or</Divider>
+                        <Box
+                            sx={{
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: 2,
+                            }}
+                        >
+                            <Button
+                                fullWidth
+                                variant="outlined"
+                                startIcon={<GoogleIcon />}
+                                onClick={() =>
+                                    (window.location.href =
+                                        "http://localhost:3000/auth/google/login")
+                                }
+                            >
+                                Sign in with Google
+                            </Button>
+
+                            <Button
+                                fullWidth
+                                variant="outlined"
+                                startIcon={<FacebookIcon />}
+                                onClick={() => alert("Sign in with Facebook")}
+                            >
+                                Sign in with Facebook
+                            </Button>
+                            <Typography sx={{ textAlign: "center" }}>
+                                Don&apos;t have an account?{" "}
+                                <Link
+                                    href="/register"
+                                    variant="body2"
+                                    sx={{ alignSelf: "center" }}
+                                >
+                                    Sign up
+                                </Link>
+                            </Typography>
+                        </Box>
+                    </Card>
+                </SignInContainer>
+            </AppTheme>
+
+            <Modal open={open} onClose={handleClose}>
+                <Box
+                    sx={{
+                        position: "absolute",
+                        top: "50%",
+                        left: "50%",
+                        transform: "translate(-50%, -50%)",
+                        bgcolor: "background.paper",
+                        boxShadow: 24,
+                        borderRadius: 2,
+                        p: 4,
+                        width: 400,
+                        textAlign: "center",
+                    }}
+                >
+                    <Typography variant="h6" gutterBottom>
+                        Notice
+                    </Typography>
+                    <Typography sx={{ mb: 2 }}>{popupMessage}</Typography>
+                    <Button variant="contained" onClick={handleClose}>
+                        OK
+                    </Button>
+                </Box>
+            </Modal>
+        </>
+    )
 }

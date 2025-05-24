@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from "react"
 import axios, {AxiosError} from 'axios';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -17,6 +17,7 @@ import { styled } from '@mui/material/styles';
 import AppTheme from '../theme/AppTheme';
 import ColorModeSelect from '../theme/ColorModeSelect';
 import { GoogleIcon, FacebookIcon } from '../components/CustomIcons';
+import { useNavigate } from "react-router-dom"
 
 const Card = styled(MuiCard)(({ theme }) => ({
     display: 'flex',
@@ -65,6 +66,7 @@ const Register = () => {
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+    const navigate = useNavigate();
 
     const validateInputs = () => {
         if (!username.trim() || username.length < 3) {
@@ -77,6 +79,13 @@ const Register = () => {
         }
         return true;
     };
+
+    useEffect(() => {
+        const token = localStorage.getItem('token');
+        if (token) {
+            navigate('/'); // Redirect to home or dashboard
+        }
+    }, [navigate]);
 
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -150,7 +159,12 @@ const Register = () => {
                         <Typography sx={{ color: 'text.secondary' }}>or</Typography>
                     </Divider>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <Button fullWidth variant="outlined" startIcon={<GoogleIcon />} onClick={() => alert('Sign up with Google')}>
+                        <Button
+                            fullWidth
+                            variant="outlined"
+                            startIcon={<GoogleIcon />}
+                            onClick={() => window.location.href = "http://localhost:3000/auth/google/signup"}
+                        >
                             Sign up with Google
                         </Button>
                         <Button fullWidth variant="outlined" startIcon={<FacebookIcon />} onClick={() => alert('Sign up with Facebook')}>
@@ -166,6 +180,7 @@ const Register = () => {
                 </Card>
             </SignUpContainer>
         </AppTheme>
+
     );
 };
 
