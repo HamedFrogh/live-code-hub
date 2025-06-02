@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Live CodeHub - A Realtime Code Editor</title>
+        <meta name="title" content="Live CodeHub - Realtime Code Collaboration" />
+        <meta
+            name="description"
+            content="Enjoy real-time collaboration on Live CodeHub with the unique code editor. Get features like syntax highlighting, auto-suggestions, seamless file editing, saving, and downloading. Communicate with ease through the integrated group chat. Try Live CodeHub today!"
+        />
+        <meta name="keywords" content="Code, Collaboration, Sync" />
+
+        <link
+            rel="apple-touch-icon"
+            sizes="180x180"
+            href="/favicon/apple-touch-icon.png"
+        />
+        <link
+            rel="icon"
+            type="image/png"
+            sizes="32x32"
+            href="/favicon/favicon-32x32.png"
+        />
+        <link
+            rel="icon"
+            type="image/png"
+            sizes="16x16"
+            href="/favicon/favicon-16x16.png"
+        />
+        <link rel="manifest" href="/favicon/site.webmanifest" />
+        <link
+            rel="mask-icon"
+            href="/favicon/safari-pinned-tab.svg"
+            color="#5bbad5"
+        />
+        <link rel="shortcut icon" href="/favicon/favicon.ico" />
+        <meta name="msapplication-TileColor" content="#da532c" />
+        <meta
+            name="msapplication-config"
+            content="/favicon/browserconfig.xml"
+        />
+        <meta name="theme-color" content="#ffffff" />
+        <!-- Font for UI -->
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap"
+            rel="stylesheet"
+        />
+        <!-- Fonts for Code Editor -->
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&family=Cousine:wght@400;700&family=Fira+Code:wght@400;500;700&family=Inconsolata:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=Jura:wght@400;500;700&family=Roboto+Mono:wght@400;500;700&family=Source+Code+Pro:wght@400;500;700&family=Space+Mono:wght@400;700&family=Ubuntu+Mono:wght@400;700&display=swap"
+            rel="stylesheet"
+        />
+      <script type="module" crossorigin src="/assets/index-Blo6ocPB.js"></script>
+      <link rel="modulepreload" crossorigin href="/assets/react-is-8JwjhRSi.js">
+      <link rel="modulepreload" crossorigin href="/assets/hoist-non-react-statics-Buxaj0Kl.js">
+      <link rel="modulepreload" crossorigin href="/assets/@babel-CIEd2r9A.js">
+      <link rel="modulepreload" crossorigin href="/assets/stylis-YPZU7XtI.js">
+      <link rel="modulepreload" crossorigin href="/assets/@emotion-CO_v0_yJ.js">
+      <link rel="modulepreload" crossorigin href="/assets/scheduler-CzFDRTuY.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-dom-GayENJpY.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-transition-group-BybQtHo9.js">
+      <link rel="modulepreload" crossorigin href="/assets/@mui-BCJpXjlI.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-D9pRbzNz.js">
+      <link rel="modulepreload" crossorigin href="/assets/@remix-run-DaH1AUis.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-router-CLdwNvqJ.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-router-dom-DMzsr4HG.js">
+      <link rel="modulepreload" crossorigin href="/assets/goober-vt3s6TGe.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-hot-toast-BISfty3I.js">
+      <link rel="modulepreload" crossorigin href="/assets/engine.io-parser-BiEtp6m2.js">
+      <link rel="modulepreload" crossorigin href="/assets/@socket.io-Dkula2eQ.js">
+      <link rel="modulepreload" crossorigin href="/assets/engine.io-client-DBBxzneW.js">
+      <link rel="modulepreload" crossorigin href="/assets/socket.io-parser-BBkuslX-.js">
+      <link rel="modulepreload" crossorigin href="/assets/socket.io-client-DjmPdrD_.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-icons-DVk_gag3.js">
+      <link rel="modulepreload" crossorigin href="/assets/uuid-CQkTLCs1.js">
+      <link rel="modulepreload" crossorigin href="/assets/file-saver-Cj3etAFw.js">
+      <link rel="modulepreload" crossorigin href="/assets/jszip-CaMkjWH8.js">
+      <link rel="modulepreload" crossorigin href="/assets/vscode-icons-js-DjHKlEgo.js">
+      <link rel="modulepreload" crossorigin href="/assets/@iconify-CKHXtOEL.js">
+      <link rel="modulepreload" crossorigin href="/assets/classnames-V4n6rm8Y.js">
+      <link rel="modulepreload" crossorigin href="/assets/axios-upsvKRUO.js">
+      <link rel="modulepreload" crossorigin href="/assets/lang-map-CrRBnldh.js">
+      <link rel="modulepreload" crossorigin href="/assets/@lezer-UEL4MdiS.js">
+      <link rel="modulepreload" crossorigin href="/assets/crelt-C8TCjufn.js">
+      <link rel="modulepreload" crossorigin href="/assets/style-mod-gVpFNjS1.js">
+      <link rel="modulepreload" crossorigin href="/assets/w3c-keyname-Vcq4gwWv.js">
+      <link rel="modulepreload" crossorigin href="/assets/@codemirror-6ubWLiYB.js">
+      <link rel="modulepreload" crossorigin href="/assets/codemirror-lang-mermaid-BrVAq9GK.js">
+      <link rel="modulepreload" crossorigin href="/assets/@replit-ISD2_nGZ.js">
+      <link rel="modulepreload" crossorigin href="/assets/@nextjournal-BOUmC5RT.js">
+      <link rel="modulepreload" crossorigin href="/assets/colors-named-CSGyx1iI.js">
+      <link rel="modulepreload" crossorigin href="/assets/colors-named-hex-Db6HdBCI.js">
+      <link rel="modulepreload" crossorigin href="/assets/hsl-matcher-CyxH9sTP.js">
+      <link rel="modulepreload" crossorigin href="/assets/@uiw--aWOgdGD.js">
+      <link rel="modulepreload" crossorigin href="/assets/core-js-pure-hOZT7CHu.js">
+      <link rel="modulepreload" crossorigin href="/assets/prop-types-BPgSLgT-.js">
+      <link rel="modulepreload" crossorigin href="/assets/is-retina-DEek6gKf.js">
+      <link rel="modulepreload" crossorigin href="/assets/crypt-cVg_o3mt.js">
+      <link rel="modulepreload" crossorigin href="/assets/charenc-CNUcYXLA.js">
+      <link rel="modulepreload" crossorigin href="/assets/is-buffer-DoLxFxiE.js">
+      <link rel="modulepreload" crossorigin href="/assets/md5-BvJnmGDv.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-avatar-DmOV_RJ-.js">
+      <link rel="modulepreload" crossorigin href="/assets/devlop-Cl3hj7Sz.js">
+      <link rel="modulepreload" crossorigin href="/assets/bail-FqpXQuLt.js">
+      <link rel="modulepreload" crossorigin href="/assets/extend-4jnj7RRH.js">
+      <link rel="modulepreload" crossorigin href="/assets/is-plain-obj-C1gvLhAf.js">
+      <link rel="modulepreload" crossorigin href="/assets/trough-B_b8ryxu.js">
+      <link rel="modulepreload" crossorigin href="/assets/unist-util-stringify-position-Ch_qCilz.js">
+      <link rel="modulepreload" crossorigin href="/assets/vfile-message-Bq256rVA.js">
+      <link rel="modulepreload" crossorigin href="/assets/vfile-tbz-BywF.js">
+      <link rel="modulepreload" crossorigin href="/assets/unified-BF08YGtf.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-util-decode-numeric-character-reference-CNs1qBpV.js">
+      <link rel="modulepreload" crossorigin href="/assets/decode-named-character-reference-C3-224fz.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-util-decode-string-strjl-tx.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-util-normalize-identifier-C9ANKk3v.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-util-chunked-DrRIdSP-.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-util-combine-extensions-Bka6Sc1c.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-util-character-Ch8j4vtg.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-factory-space-CA-Wq7KA.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-util-classify-character-GCpR5yWH.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-util-resolve-all-PQCKh0dx.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-util-subtokenize-BC4BSQ9J.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-factory-destination-CkgxUJuk.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-factory-label-U15tx9Nh.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-factory-title-reCpaPbc.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-factory-whitespace-_v4v79HM.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-util-html-tag-name-DbKNfynz.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-core-commonmark-D5ehRGmS.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-m8Gu3KxW.js">
+      <link rel="modulepreload" crossorigin href="/assets/mdast-util-to-string-C_aolqmU.js">
+      <link rel="modulepreload" crossorigin href="/assets/mdast-util-from-markdown-pEYN4Rrr.js">
+      <link rel="modulepreload" crossorigin href="/assets/remark-parse-DGN0zmaW.js">
+      <link rel="modulepreload" crossorigin href="/assets/@ungap-DDJC10qW.js">
+      <link rel="modulepreload" crossorigin href="/assets/micromark-util-sanitize-uri-WGc3xW3f.js">
+      <link rel="modulepreload" crossorigin href="/assets/unist-util-position-60F3QETU.js">
+      <link rel="modulepreload" crossorigin href="/assets/trim-lines-D8znQY54.js">
+      <link rel="modulepreload" crossorigin href="/assets/unist-util-is-D9KQvrmg.js">
+      <link rel="modulepreload" crossorigin href="/assets/unist-util-visit-parents-BC5uWo4u.js">
+      <link rel="modulepreload" crossorigin href="/assets/unist-util-visit-DGoE-dKL.js">
+      <link rel="modulepreload" crossorigin href="/assets/mdast-util-to-hast-BfaRxxVW.js">
+      <link rel="modulepreload" crossorigin href="/assets/remark-rehype-1Bk2Q172.js">
+      <link rel="modulepreload" crossorigin href="/assets/comma-separated-tokens-xMQ5YY98.js">
+      <link rel="modulepreload" crossorigin href="/assets/property-information-Bx45xMUt.js">
+      <link rel="modulepreload" crossorigin href="/assets/space-separated-tokens-DD3iYX1K.js">
+      <link rel="modulepreload" crossorigin href="/assets/inline-style-parser-D--Rb2MU.js">
+      <link rel="modulepreload" crossorigin href="/assets/style-to-object-DN9k9CSx.js">
+      <link rel="modulepreload" crossorigin href="/assets/style-to-js-CDXLtlIG.js">
+      <link rel="modulepreload" crossorigin href="/assets/hast-util-whitespace-D4Wp6AEg.js">
+      <link rel="modulepreload" crossorigin href="/assets/estree-util-is-identifier-name-BgBfM8ME.js">
+      <link rel="modulepreload" crossorigin href="/assets/hast-util-to-jsx-runtime-CmzAm6-H.js">
+      <link rel="modulepreload" crossorigin href="/assets/html-url-attributes-D46m5wfe.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-markdown-BH5wUqp6.js">
+      <link rel="modulepreload" crossorigin href="/assets/split.js-CPyVEc61.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-split-BN4WDDmR.js">
+      <link rel="modulepreload" crossorigin href="/assets/@floating-ui-YojfuELE.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-tooltip-D-e4GMgZ.js">
+      <link rel="modulepreload" crossorigin href="/assets/lodash.isequal-BwWLGhtA.js">
+      <link rel="modulepreload" crossorigin href="/assets/@use-gesture-BZTTlilk.js">
+      <link rel="modulepreload" crossorigin href="/assets/lodash.throttle-BXlF_ZvS.js">
+      <link rel="modulepreload" crossorigin href="/assets/lodash.uniq-4UWemv6I.js">
+      <link rel="modulepreload" crossorigin href="/assets/eventemitter3-6E4L_h32.js">
+      <link rel="modulepreload" crossorigin href="/assets/idb-Bn1DMRyg.js">
+      <link rel="modulepreload" crossorigin href="/assets/core-js-C3Q4mKT0.js">
+      <link rel="modulepreload" crossorigin href="/assets/@tldraw-B6Qk_vnX.js">
+      <link rel="modulepreload" crossorigin href="/assets/tslib-CDuPK5Eb.js">
+      <link rel="modulepreload" crossorigin href="/assets/get-nonce-C-Z93AgS.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-style-singleton-DAV9B_ZX.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-remove-scroll-bar-Cqjv6-rA.js">
+      <link rel="modulepreload" crossorigin href="/assets/use-sidecar-ZczxAPLm.js">
+      <link rel="modulepreload" crossorigin href="/assets/use-callback-ref-DG7imyMx.js">
+      <link rel="modulepreload" crossorigin href="/assets/react-remove-scroll-DxDmLXOe.js">
+      <link rel="modulepreload" crossorigin href="/assets/aria-hidden-DQ5UC2Eg.js">
+      <link rel="modulepreload" crossorigin href="/assets/@radix-ui-nrApw6lq.js">
+      <link rel="modulepreload" crossorigin href="/assets/lz-string-DjWbGn3S.js">
+      <link rel="modulepreload" crossorigin href="/assets/canvas-size-CezOLxoY.js">
+      <link rel="modulepreload" crossorigin href="/assets/hotkeys-js-BfWqkGRU.js">
+      <link rel="modulepreload" crossorigin href="/assets/tldraw-BgECOWfM.js">
+      <link rel="modulepreload" crossorigin href="/assets/screenfull-DmVOzVZz.js">
+      <link rel="stylesheet" crossorigin href="/assets/index-DlQCAVHi.css">
+    </head>
+    <body class="bg-dark text-white">
+        <div id="root"></div>
+    </body>
+</html>
