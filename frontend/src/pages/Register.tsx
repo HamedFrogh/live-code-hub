@@ -59,6 +59,8 @@ const SignUpContainer = styled(Stack)(({ theme }) => ({
     },
 }));
 
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+
 const Register = () => {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
@@ -157,7 +159,7 @@ const Register = () => {
                             fullWidth
                             variant="outlined"
                             startIcon={<GoogleIcon />}
-                            onClick={() => window.location.href = "http://localhost:3000/auth/google/signup"}
+                            onClick={() => window.location.href = `${BACKEND_URL}/auth/google/signup`}
                         >
                             Sign up with Google
                         </Button>

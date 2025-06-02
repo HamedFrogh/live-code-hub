@@ -62,6 +62,8 @@ const SignInContainer = styled(Stack)(({ theme }) => ({
     },
 }));
 
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+
 export default function Login(props: { disableCustomTheme?: boolean }) {
     const [email, setEmail] = React.useState('');
     const [password, setPassword] = React.useState('');
@@ -232,10 +234,7 @@ export default function Login(props: { disableCustomTheme?: boolean }) {
                                 fullWidth
                                 variant="outlined"
                                 startIcon={<GoogleIcon />}
-                                onClick={() =>
-                                    (window.location.href =
-                                        "http://localhost:3000/auth/google/login")
-                                }
+                                onClick={() => window.location.href = `${BACKEND_URL}/auth/google/login`}
                             >
                                 Sign in with Google
                             </Button>
@@ -244,7 +243,7 @@ export default function Login(props: { disableCustomTheme?: boolean }) {
                                 fullWidth
                                 variant="outlined"
                                 startIcon={<FacebookIcon />}
-                                onClick={() => alert("Sign in with Facebook")}
+                                onClick={() => alert('Sign in with Facebook')}
                             >
                                 Sign in with Facebook
                             </Button>
