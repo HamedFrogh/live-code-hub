@@ -61,7 +61,7 @@ app.use(express.static(path.join(__dirname, "public"))) // Serve static files
 
 app.use('/api/ai', geminiRoutes);
 
-app.use('/auth', authRoutes);
+
 
 app.use('/api/user', fileRoutes);
 
@@ -73,6 +73,8 @@ app.use(session({
 
 app.use(passport.initialize());
 app.use(passport.session());
+
+app.use('/auth', authRoutes);
 
 
 const server = http.createServer(app)
