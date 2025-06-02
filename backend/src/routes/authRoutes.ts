@@ -5,6 +5,7 @@ import User from '../models/User';
 import passport from "passport";
 
 const router = express.Router();
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
 
 // Register a new user
 router.post('/register', async (req, res): Promise<any> => {
@@ -82,19 +83,19 @@ router.get("/google/login", passport.authenticate("google-login", { scope: ["pro
 router.get(
     "/google/signup/callback",
     passport.authenticate("google-signup", {
-        failureRedirect: "http://localhost:5173/login?error=already_registered",
+        failureRedirect: `${FRONTEND_URL}/login?error=already_registered`,
         session: false,
     }),
     (_req, res) => {
         // Redirect to login after successful signup
-        res.redirect("http://localhost:5173/login?info=signup_success");
+        res.redirect(`${FRONTEND_URL}/login?info=signup_success`);
     }
 );
 
 router.get(
     "/google/login/callback",
     passport.authenticate("google-login", {
-        failureRedirect: "http://localhost:5173/login?error=not_registered",
+        failureRedirect: `${FRONTEND_URL}/login?error=not_registered`,
         session: false,
     }),
     (req: any, res) => {
@@ -103,8 +104,7 @@ router.get(
             process.env.JWT_SECRET!,
             { expiresIn: "7d" }
         );
-
-        res.redirect(`http://localhost:5173/google-success?token=${token}&username=${req.user.username}`);
+        res.redirect(`${FRONTEND_URL}/google-success?token=${token}&username=${req.user.username}`);
     }
 );
 
