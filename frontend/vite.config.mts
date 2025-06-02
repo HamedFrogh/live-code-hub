@@ -4,7 +4,13 @@ import { fileURLToPath, URL } from "url"
 
 // https://vitejs.dev/config/
 export default defineConfig({
-    plugins: [react()],
+    plugins: [
+        react({
+            babel: {
+                plugins: ["@emotion/babel-plugin"],
+            },
+        }),
+    ],
     build: {
         chunkSizeWarningLimit: 1600,
         rollupOptions: {

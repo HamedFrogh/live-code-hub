@@ -4,31 +4,10 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="556f231e-506a-4626-af64-fbe7673f9325" name="Changes" comment="file syncing issues solved">
-      <change beforePath="$PROJECT_DIR$/.idea/shelf/Uncommitted_changes_before_Update_at_5_10_2025_8_00_PM__Changes_1.xml" beforeDir="false" />
+    <list default="true" id="556f231e-506a-4626-af64-fbe7673f9325" name="Changes" comment="google registration">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/backend/.gitignore" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/logs/server.log" beforeDir="false" afterPath="$PROJECT_DIR$/backend/logs/server.log" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/backend/package-lock.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/backend/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/src/models/User.ts" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/models/User.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/src/routes/authRoutes.ts" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/routes/authRoutes.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/src/server.ts" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/server.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/package-lock.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/App.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/App.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/components/sidebar/sidebar-views/SettingsView.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/sidebar/sidebar-views/SettingsView.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/context/FileContext.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/context/FileContext.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/main.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/main.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/pages/Login.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/Login.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/theme/ColorModeIconDropdown.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/ColorModeIconDropdown.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/theme/ColorModeSelect.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/ColorModeSelect.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/theme/customizations/dataDisplay.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/customizations/dataDisplay.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/theme/customizations/feedback.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/customizations/feedback.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/theme/customizations/inputs.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/customizations/inputs.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/theme/customizations/navigation.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/customizations/navigation.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/theme/customizations/surfaces.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/theme/customizations/surfaces.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/utils/customMapping.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/utils/customMapping.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/vite.config.mts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/vite.config.mts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -142,11 +121,33 @@
       <workItem from="1747337534229" duration="1007000" />
       <workItem from="1747338865802" duration="5439000" />
       <workItem from="1747388941698" duration="3809000" />
-      <workItem from="1747994419380" duration="862000" />
+      <workItem from="1747994419380" duration="3238000" />
+      <workItem from="1748027517968" duration="1775000" />
+      <workItem from="1748071484222" duration="1243000" />
+      <workItem from="1748083751304" duration="15000" />
+      <workItem from="1748115930872" duration="6987000" />
+      <workItem from="1748173330358" duration="1950000" />
+      <workItem from="1748175659982" duration="75000" />
+      <workItem from="1748363021281" duration="8000" />
+      <workItem from="1748454376398" duration="13000" />
+      <workItem from="1748778210859" duration="30000" />
     </task>
+    <task id="LOCAL-00001" summary="google registration">
+      <option name="closed" value="true" />
+      <created>1748123018083</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1748123018083</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="google registration" />
+    <option name="LAST_COMMIT_MESSAGE" value="google registration" />
   </component>
 </project>
