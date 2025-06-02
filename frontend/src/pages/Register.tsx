@@ -2,10 +2,8 @@ import React, { useEffect, useState } from "react"
 import axios, {AxiosError} from 'axios';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
 import CssBaseline from '@mui/material/CssBaseline';
 import Divider from '@mui/material/Divider';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import FormLabel from '@mui/material/FormLabel';
 import FormControl from '@mui/material/FormControl';
 import Link from '@mui/material/Link';
@@ -147,10 +145,6 @@ const Register = () => {
                         </FormControl>
 
                         {error && <Typography color="error" textAlign="center">{error}</Typography>}
-                        <FormControlLabel
-                            control={<Checkbox value="allowExtraEmails" color="primary" />}
-                            label="I want to receive updates via email."
-                        />
                         <Button type="submit" fullWidth variant="contained" disabled={loading}>
                             {loading ? 'Registering...' : 'Sign Up'}
                         </Button>
