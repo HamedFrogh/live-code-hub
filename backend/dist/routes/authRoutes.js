@@ -18,6 +18,7 @@ const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const User_1 = __importDefault(require("../models/User"));
 const passport_1 = __importDefault(require("passport"));
 const router = express_1.default.Router();
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
 // Register a new user
 router.post('/register', (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { username, password } = req.body;
@@ -25,7 +26,12 @@ router.post('/register', (req, res) => __awaiter(void 0, void 0, void 0, functio
         // Check if the user already exists
         const existingUser = yield User_1.default.findOne({ username });
         if (existingUser) {
-            return res.status(400).json({ message: 'User already exists' });
+            if (existingUser.password) {
+                return res.status(400).json({ message: 'User already registered. Please login.' });
+            }
+            else {
+                return res.status(400).json({ message: 'This username is already linked to a Google account. Please login using Google.' });
+            }
         }
         // Hash the password
         const hashedPassword = yield bcrypt_1.default.hash(password, 10);
@@ -46,10 +52,10 @@ router.post('/login', (req, res) => __awaiter(void 0, void 0, void 0, function* 
         // Check if the user exists
         const user = yield User_1.default.findOne({ username });
         if (!user) {
-            return res.status(404).json({ message: 'User not found' });
+            return res.status(404).json({ message: 'User not found. Please sign up first.' });
         }
         if (!user.password) {
-            return res.status(400).json({ message: 'This user does not have a password. Try Google login.' });
+            return res.status(400).json({ message: 'This account was created with Google login. Please log in using Google.' });
         }
         // Compare the password
         const isPasswordValid = yield bcrypt_1.default.compare(password, user.password);
@@ -64,13 +70,20 @@ router.post('/login', (req, res) => __awaiter(void 0, void 0, void 0, function* 
         res.status(500).json({ message: 'Error logging in', error });
     }
 }));
-router.get("/google", passport_1.default.authenticate("google", { scope: ["profile", "email"] }));
-router.get("/google/callback", passport_1.default.authenticate("google", { session: false }), (req, res) => {
-    const jwt = require("jsonwebtoken");
-    const token = jwt.sign({ id: req.user._id, username: req.user.username }, process.env.JWT_SECRET, {
-        expiresIn: "7d",
-    });
-    const redirectUrl = `http://localhost:5173/google-success?token=${token}&username=${req.user.username}`;
-    res.redirect(redirectUrl);
+router.get("/google/signup", passport_1.default.authenticate("google-signup", { scope: ["profile", "email"] }));
+router.get("/google/login", passport_1.default.authenticate("google-login", { scope: ["profile", "email"] }));
+router.get("/google/signup/callback", passport_1.default.authenticate("google-signup", {
+    failureRedirect: `${FRONTEND_URL}/login?error=already_registered`,
+    session: false,
+}), (_req, res) => {
+    // Redirect to login after successful signup
+    res.redirect(`${FRONTEND_URL}/login?info=signup_success`);
+});
+router.get("/google/login/callback", passport_1.default.authenticate("google-login", {
+    failureRedirect: `${FRONTEND_URL}/login?error=not_registered`,
+    session: false,
+}), (req, res) => {
+    const token = jsonwebtoken_1.default.sign({ id: req.user._id, username: req.user.username }, process.env.JWT_SECRET, { expiresIn: "7d" });
+    res.redirect(`${FRONTEND_URL}/google-success?token=${token}&username=${req.user.username}`);
 });
 exports.default = router;
