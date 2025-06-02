@@ -58,7 +58,6 @@ app.use(express_1.default.json());
 app.use((0, cors_1.default)());
 app.use(express_1.default.static(path_1.default.join(__dirname, "public"))); // Serve static files
 app.use('/api/ai', gemini_1.default);
-app.use('/auth', authRoutes_1.default);
 app.use('/api/user', fileRoute_1.default);
 app.use((0, express_session_1.default)({
     secret: process.env.SESSION_SECRET,
@@ -67,6 +66,7 @@ app.use((0, express_session_1.default)({
 }));
 app.use(passport_1.default.initialize());
 app.use(passport_1.default.session());
+app.use('/auth', authRoutes_1.default);
 const server = http_1.default.createServer(app);
 const io = new socket_io_1.Server(server, {
     cors: {

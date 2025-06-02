@@ -16,27 +16,44 @@ const passport_1 = __importDefault(require("passport"));
 const passport_google_oauth20_1 = require("passport-google-oauth20");
 const User_1 = __importDefault(require("./models/User"));
 // Use the Google OAuth 2.0 strategy
-passport_1.default.use(new passport_google_oauth20_1.Strategy({
+passport_1.default.use("google-signup", new passport_google_oauth20_1.Strategy({
     clientID: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    callbackURL: "/auth/google/callback",
+    callbackURL: "/auth/google/signup/callback",
 }, (accessToken, refreshToken, profile, done) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b;
+    var _a, _b, _c, _d;
     try {
-        let user = yield User_1.default.findOne({ googleId: profile.id });
-        if (!user) {
-            // Initialize new Google user with an empty file map
-            user = new User_1.default({
-                username: profile.displayName,
-                googleId: profile.id,
-                email: ((_b = (_a = profile.emails) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.value) || undefined,
-                files: new Map(), // ✅ important for file-saving logic
-            });
-            yield user.save();
+        const existingUser = yield User_1.default.findOne({ googleId: profile.id });
+        if (existingUser) {
+            return done(null, false, { message: "already_registered" });
         }
-        done(null, user);
+        const newUser = new User_1.default({
+            username: (_b = (_a = profile.emails) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.value,
+            email: (_d = (_c = profile.emails) === null || _c === void 0 ? void 0 : _c[0]) === null || _d === void 0 ? void 0 : _d.value,
+            googleId: profile.id,
+            files: new Map(),
+        });
+        yield newUser.save();
+        done(null, newUser);
     }
     catch (err) {
         done(err, undefined);
+    }
+})));
+// Google Login Strategy
+passport_1.default.use("google-login", new passport_google_oauth20_1.Strategy({
+    clientID: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    callbackURL: "/auth/google/login/callback",
+}, (accessToken, refreshToken, profile, done) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const user = yield User_1.default.findOne({ googleId: profile.id });
+        if (!user) {
+            return done(null, false, { message: "not_registered" });
+        }
+        done(null, user);
+    }
+    catch (error) {
+        done(error, undefined);
     }
 })));
