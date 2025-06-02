@@ -93,7 +93,7 @@ const Register = () => {
 
         setLoading(true);
         try {
-            await axios.post('/auth/register', { username: username.trim().toLowerCase(), password });
+            await axios.post(`${BACKEND_URL}/auth/register`, { username: username.trim().toLowerCase(), password });
             alert('Registration successful! You can now log in.');
             window.location.href = '/login';
         } catch (err: unknown) {
