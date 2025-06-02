@@ -9,7 +9,7 @@ passport.use(
         {
             clientID: process.env.GOOGLE_CLIENT_ID!,
             clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-            callbackURL: "/auth/google/signup/callback",
+            callbackURL: process.env.GOOGLE_SIGNUP_CALLBACK_URL!,
         },
         async (accessToken, refreshToken, profile: Profile, done) => {
             try {
@@ -43,7 +43,7 @@ passport.use(
     new GoogleStrategy({
             clientID: process.env.GOOGLE_CLIENT_ID!,
             clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-            callbackURL: "/auth/google/login/callback",
+            callbackURL: process.env.GOOGLE_LOGIN_CALLBACK_URL!,
         },
         async (accessToken, refreshToken, profile: Profile, done) => {
             try {
