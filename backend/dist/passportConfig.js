@@ -19,7 +19,7 @@ const User_1 = __importDefault(require("./models/User"));
 passport_1.default.use("google-signup", new passport_google_oauth20_1.Strategy({
     clientID: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    callbackURL: "/auth/google/signup/callback",
+    callbackURL: process.env.GOOGLE_SIGNUP_CALLBACK_URL,
 }, (accessToken, refreshToken, profile, done) => __awaiter(void 0, void 0, void 0, function* () {
     var _a, _b, _c, _d;
     try {
@@ -44,7 +44,7 @@ passport_1.default.use("google-signup", new passport_google_oauth20_1.Strategy({
 passport_1.default.use("google-login", new passport_google_oauth20_1.Strategy({
     clientID: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    callbackURL: "/auth/google/login/callback",
+    callbackURL: process.env.GOOGLE_LOGIN_CALLBACK_URL,
 }, (accessToken, refreshToken, profile, done) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const user = yield User_1.default.findOne({ googleId: profile.id });
