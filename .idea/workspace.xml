@@ -4,10 +4,13 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="556f231e-506a-4626-af64-fbe7673f9325" name="Changes" comment="google registration">
+    <list default="true" id="556f231e-506a-4626-af64-fbe7673f9325" name="Changes" comment="vercel config">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/backend/.gitignore" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/logs/server.log" beforeDir="false" afterPath="$PROJECT_DIR$/backend/logs/server.log" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/package-lock.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/components/chats/ChatInput.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/chats/ChatInput.tsx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -131,6 +134,7 @@
       <workItem from="1748363021281" duration="8000" />
       <workItem from="1748454376398" duration="13000" />
       <workItem from="1748778210859" duration="30000" />
+      <workItem from="1748855872469" duration="1885000" />
     </task>
     <task id="LOCAL-00001" summary="google registration">
       <option name="closed" value="true" />
@@ -140,7 +144,31 @@
       <option name="project" value="LOCAL" />
       <updated>1748123018083</updated>
     </task>
-    <option name="localTasksCounter" value="2" />
+    <task id="LOCAL-00002" summary="vercel config">
+      <option name="closed" value="true" />
+      <created>1748855893802</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1748855893802</updated>
+    </task>
+    <task id="LOCAL-00003" summary="vercel config">
+      <option name="closed" value="true" />
+      <created>1748856506257</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1748856506257</updated>
+    </task>
+    <task id="LOCAL-00004" summary="vercel config">
+      <option name="closed" value="true" />
+      <created>1748856573833</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1748856573833</updated>
+    </task>
+    <option name="localTasksCounter" value="5" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -148,6 +176,7 @@
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="google registration" />
-    <option name="LAST_COMMIT_MESSAGE" value="google registration" />
+    <MESSAGE value="vercel config" />
+    <option name="LAST_COMMIT_MESSAGE" value="vercel config" />
   </component>
 </project>
