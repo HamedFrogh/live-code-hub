@@ -35,6 +35,13 @@ const InnerApp = () => {
         return () => window.removeEventListener("storage", onStorage);
     }, []);
 
+    // Update userEmail when navigating to join room page ("/")
+    useEffect(() => {
+        if (location.pathname === "/") {
+            setUserEmail(localStorage.getItem("username") || "User");
+        }
+    }, [location.pathname]);
+
     // Only show on join room page (HomePage, path is exactly "/")
     const showProfileMenu = location.pathname === "/";
 
