@@ -5,17 +5,14 @@ import HomePage from "./pages/HomePage"
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { useEffect } from "react" // Import the ProtectedRoute component
+import { useEffect, useState } from "react" // Import the ProtectedRoute component
 import GoogleSuccess from "./pages/GoogleSuccess";
 import ProfileMenu from "@/components/common/ProfileMenu";
 import { removeToken } from "@/utils/authUtils";
 
 
-const getUserEmail = () => {
-  return localStorage.getItem("username") || "User";
-};
-
 const App = () => {
+    const [userEmail, setUserEmail] = useState(() => localStorage.getItem("username") || "User");
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -25,8 +22,16 @@ const App = () => {
         if (token && username) {
             localStorage.setItem("token", token);
             localStorage.setItem("username", username);
+            setUserEmail(username); // update state immediately
             window.history.replaceState(null, '', '/');
         }
+
+        // Listen for localStorage changes (e.g., after login)
+        const onStorage = () => {
+            setUserEmail(localStorage.getItem("username") || "User");
+        };
+        window.addEventListener("storage", onStorage);
+        return () => window.removeEventListener("storage", onStorage);
     }, []);
 
 
@@ -35,10 +40,11 @@ const App = () => {
             {window.location.pathname === "/" && (
                 <div style={{ position: "fixed", top: 16, right: 16, zIndex: 1000 }}>
                     <ProfileMenu
-                        email={getUserEmail()}
+                        email={userEmail}
                         onLogout={() => {
                             removeToken();
                             localStorage.removeItem("username");
+                            setUserEmail("User");
                             window.location.href = "/login";
                         }}
                     />
