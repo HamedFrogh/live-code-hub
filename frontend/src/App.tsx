@@ -7,8 +7,13 @@ import Register from "./pages/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { useEffect } from "react" // Import the ProtectedRoute component
 import GoogleSuccess from "./pages/GoogleSuccess";
+import ProfileMenu from "@/components/common/ProfileMenu";
+import { removeToken } from "@/utils/authUtils";
 
 
+const getUserEmail = () => {
+  return localStorage.getItem("username") || "User";
+};
 
 const App = () => {
 
@@ -27,6 +32,18 @@ const App = () => {
 
     return (
         <>
+            {window.location.pathname === "/" && (
+                <div style={{ position: "fixed", top: 16, right: 16, zIndex: 1000 }}>
+                    <ProfileMenu
+                        email={getUserEmail()}
+                        onLogout={() => {
+                            removeToken();
+                            localStorage.removeItem("username");
+                            window.location.href = "/login";
+                        }}
+                    />
+                </div>
+            )}
             <Router>
                 <Routes>
                     {/* Public Routes */}
@@ -35,7 +52,6 @@ const App = () => {
                     <Route path="/google-success" element={<GoogleSuccess />} />
 
                     {/* Protected Route for the Editor */}
-
                     <Route
                         path="/"
                         element={
@@ -52,7 +68,6 @@ const App = () => {
                             </ProtectedRoute>
                         }
                     />
-
                 </Routes>
             </Router>
             <Toast /> {/* Toast component from react-hot-toast */}
