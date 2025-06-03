@@ -11,7 +11,7 @@ import ProfileMenu from "@/components/common/ProfileMenu";
 import { removeToken } from "@/utils/authUtils";
 
 
-const App = () => {
+const InnerApp = () => {
     const [userEmail, setUserEmail] = useState(() => localStorage.getItem("username") || "User");
     const location = useLocation();
 
@@ -53,36 +53,39 @@ const App = () => {
                     />
                 </div>
             )}
-            <Router>
-                <Routes>
-                    {/* Public Routes */}
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/register" element={<Register />} />
-                    <Route path="/google-success" element={<GoogleSuccess />} />
+            <Routes>
+                {/* Public Routes */}
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/google-success" element={<GoogleSuccess />} />
 
-                    {/* Protected Route for the Editor */}
-                    <Route
-                        path="/"
-                        element={
-                            <ProtectedRoute>
-                                <HomePage />
-                            </ProtectedRoute>
-                        }
-                    />
-                    <Route
-                        path="/editor/:roomId"
-                        element={
-                            <ProtectedRoute>
-                                <EditorPage />
-                            </ProtectedRoute>
-                        }
-                    />
-                </Routes>
-            </Router>
+                {/* Protected Route for the Editor */}
+                <Route
+                    path="/"
+                    element={
+                        <ProtectedRoute>
+                            <HomePage />
+                        </ProtectedRoute>
+                    }
+                />
+                <Route
+                    path="/editor/:roomId"
+                    element={
+                        <ProtectedRoute>
+                            <EditorPage />
+                        </ProtectedRoute>
+                    }
+                />
+            </Routes>
             <Toast /> {/* Toast component from react-hot-toast */}
-
         </>
     )
 }
+
+const App = () => (
+    <Router>
+        <InnerApp />
+    </Router>
+)
 
 export default App
