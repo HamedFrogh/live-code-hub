@@ -1,4 +1,4 @@
-import { Route, BrowserRouter as Router, Routes } from "react-router-dom"
+import { Route, BrowserRouter as Router, Routes, useLocation } from "react-router-dom"
 import Toast from "./components/toast/Toast"
 import EditorPage from "./pages/EditorPage"
 import HomePage from "./pages/HomePage"
@@ -13,6 +13,7 @@ import { removeToken } from "@/utils/authUtils";
 
 const App = () => {
     const [userEmail, setUserEmail] = useState(() => localStorage.getItem("username") || "User");
+    const location = useLocation();
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -34,10 +35,12 @@ const App = () => {
         return () => window.removeEventListener("storage", onStorage);
     }, []);
 
+    // Only show on join room page (HomePage, path is exactly "/")
+    const showProfileMenu = location.pathname === "/";
 
     return (
         <>
-            {window.location.pathname === "/" && (
+            {showProfileMenu && (
                 <div style={{ position: "fixed", top: 16, right: 16, zIndex: 1000 }}>
                     <ProfileMenu
                         email={userEmail}
