@@ -20,16 +20,25 @@ const AIAssistant: React.FC = () => {
     const bottomRef = useRef<HTMLDivElement>(null);
 
 
-    const [username, setUsername] = useState('guest123');
-    // Load saved messages on mount
-    useEffect(() => {
-        const storedUsername = localStorage.getItem('username');
-        if (storedUsername) setUsername(storedUsername);
-    }, []);
+    const [username, setUsername] = useState(() => localStorage.getItem('username') || 'guest123');
 
+    // Listen for username changes in localStorage (e.g., after login)
     useEffect(() => {
+        const handleStorage = () => {
+            const storedUsername = localStorage.getItem('username');
+            if (storedUsername && storedUsername !== username) {
+                setUsername(storedUsername);
+            }
+        };
+        window.addEventListener('storage', handleStorage);
+        return () => window.removeEventListener('storage', handleStorage);
+    }, [username]);
+
+    // Load saved messages on mount and when username changes
+    useEffect(() => {
+        // Only fetch if username is set and not default
+        if (!username || username === 'guest123') return;
         const fetchHistory = async () => {
-            if (!username) return;
             try {
                 const res = await axios.get(`/api/ai/history/${username}`);
                 setMessages(res.data.messages || []);
