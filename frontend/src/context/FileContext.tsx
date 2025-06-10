@@ -53,6 +53,30 @@ function FileContextProvider({ children }: { children: ReactNode }) {
         openFiles[0],
     )
 
+    // Restore fileStructure and openFiles from localStorage on mount
+    useEffect(() => {
+        const storedStructure = localStorage.getItem("fileStructure");
+        const storedFiles = localStorage.getItem("openFiles");
+        if (storedStructure) {
+            try {
+                setFileStructure(JSON.parse(storedStructure));
+            } catch {}
+        }
+        if (storedFiles) {
+            try {
+                const parsedFiles = JSON.parse(storedFiles);
+                setOpenFiles(parsedFiles);
+                setActiveFile(parsedFiles[0] || null);
+            } catch {}
+        }
+    }, []);
+
+    // Persist fileStructure and openFiles to localStorage on change
+    useEffect(() => {
+        localStorage.setItem("fileStructure", JSON.stringify(fileStructure));
+        localStorage.setItem("openFiles", JSON.stringify(openFiles));
+    }, [fileStructure, openFiles]);
+
     // Function to toggle the isOpen property of a directory (Directory Open/Close)
     const toggleDirectory = (dirId: Id) => {
         const toggleDir = (directory: FileSystemItem): FileSystemItem => {
