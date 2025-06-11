@@ -123,7 +123,7 @@ const Register = () => {
                                 required
                                 fullWidth
                                 id="username"
-                                placeholder="Enter your username"
+                                placeholder="Enter your email or a username"
                                 name="username"
                                 variant="outlined"
                                 value={username}

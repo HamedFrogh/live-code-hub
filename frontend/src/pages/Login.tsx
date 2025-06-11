@@ -184,7 +184,7 @@ export default function Login(props: { disableCustomTheme?: boolean }) {
                                     id="email"
                                     type="email"
                                     name="email"
-                                    placeholder="your@email.com"
+                                    placeholder="Enter your email or your username"
                                     autoComplete="email"
                                     autoFocus
                                     required
