@@ -179,7 +179,7 @@ export default function Login(props: { disableCustomTheme?: boolean }) {
                             }}
                         >
                             <FormControl>
-                                <FormLabel htmlFor="email">Email</FormLabel>
+                                <FormLabel htmlFor="email">Email or Username</FormLabel>
                                 <TextField
                                     id="email"
                                     type="email"

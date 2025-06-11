@@ -118,7 +118,7 @@ const Register = () => {
                     </Typography>
                     <Box component="form" onSubmit={handleRegister} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         <FormControl>
-                            <FormLabel htmlFor="username">Username</FormLabel>
+                            <FormLabel htmlFor="username">Email or Username</FormLabel>
                             <TextField
                                 required
                                 fullWidth
