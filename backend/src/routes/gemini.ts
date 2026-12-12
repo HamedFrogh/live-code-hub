@@ -8,48 +8,96 @@ import { authenticateToken, getAuthUsername } from '../middleware/authMiddleware
 dotenv.config();
 const router = express.Router();
 
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
+const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const API_KEY = process.env.GEMINI_API_KEY;
+
+// Models are tried in order: the first is preferred, the rest are fallbacks.
+// Override with GEMINI_MODELS, a comma-separated list, e.g. "gemini-4-hydrogen,gemini-3.8-flash".
+const DEFAULT_MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash'];
+const MODELS = (() => {
+    const fromEnv = (process.env.GEMINI_MODELS || '')
+        .split(',')
+        .map((m) => m.trim())
+        .filter((m) => /^[a-z0-9][a-z0-9.-]*$/i.test(m));
+    return fromEnv.length > 0 ? fromEnv : DEFAULT_MODELS;
+})();
 
 const MAX_ATTEMPTS = 3;
 const REQUEST_TIMEOUT_MS = 20000;
+// Stop starting new attempts after this long, so the user isn't left waiting.
+const TOTAL_BUDGET_MS = 45000;
 const MAX_MESSAGE_LENGTH = 20000;
-// Google answers 429 or 503 when the model is busy; these are worth a retry.
+// Google answers 429 or 503 when the model is busy; these are worth a retry or a fallback.
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
+// 404 means the model name is unknown, 403 that this key may not use it.
+const MODEL_UNUSABLE_STATUS = new Set([403, 404]);
+// After a model turns out unusable, skip it for a while instead of asking again on every message.
+const UNUSABLE_SKIP_MS = 10 * 60 * 1000;
+const unusableUntil = new Map<string, number>();
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const callModel = async (model: string, message: string): Promise<string> => {
+    const response = await axios.post(
+        `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`,
+        { contents: [{ parts: [{ text: message }] }] },
+        {
+            headers: {
+                'Content-Type': 'application/json',
+                // Sent as a header so the key never appears in URLs or logs.
+                'x-goog-api-key': API_KEY || '',
+            },
+            timeout: REQUEST_TIMEOUT_MS,
+        },
+    );
+
+    const parts = response.data?.candidates?.[0]?.content?.parts;
+    const text = Array.isArray(parts)
+        ? parts.map((p: { text?: string }) => p.text || '').join('').trim()
+        : '';
+    return text || 'Sorry, I could not come up with an answer to that. Please try rephrasing your question.';
+};
+
+const errorSummary = (err: unknown) => {
+    const error = err as AxiosError<any>;
+    return `${error?.response?.status ?? ''} ${error?.response?.data?.error?.message || error?.message || ''}`.trim();
+};
+
+// Each round tries every usable model in order, so a busy first model falls back
+// to the next one right away. If all are busy, wait (1s, then 2s) and go again.
 const askGemini = async (message: string): Promise<string> => {
+    const startedAt = Date.now();
     let lastError: unknown;
+    const now = Date.now();
+    let candidates = MODELS.filter((m) => (unusableUntil.get(m) ?? 0) <= now);
+    if (candidates.length === 0) candidates = [...MODELS];
 
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-        try {
-            const response = await axios.post(
-                GEMINI_API_URL,
-                { contents: [{ parts: [{ text: message }] }] },
-                {
-                    headers: {
-                        'Content-Type': 'application/json',
-                        // Sent as a header so the key never appears in URLs or logs.
-                        'x-goog-api-key': API_KEY || '',
-                    },
-                    timeout: REQUEST_TIMEOUT_MS,
-                },
-            );
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS && candidates.length > 0; attempt++) {
+        for (const model of [...candidates]) {
+            if (Date.now() - startedAt > TOTAL_BUDGET_MS) throw lastError;
+            try {
+                const reply = await callModel(model, message);
+                unusableUntil.delete(model);
+                if (model !== MODELS[0]) console.warn(`Gemini: answered by fallback model ${model}`);
+                return reply;
+            } catch (err) {
+                lastError = err;
+                const status = (err as AxiosError)?.response?.status;
+                console.warn(`Gemini: ${model} failed (attempt ${attempt}):`, errorSummary(err));
 
-            const parts = response.data?.candidates?.[0]?.content?.parts;
-            const text = Array.isArray(parts)
-                ? parts.map((p: { text?: string }) => p.text || '').join('').trim()
-                : '';
-            return text || 'Sorry, I could not come up with an answer to that. Please try rephrasing your question.';
-        } catch (err) {
-            lastError = err;
-            const status = (err as AxiosError)?.response?.status;
-            const retryable = status === undefined || RETRYABLE_STATUS.has(status);
-            if (!retryable || attempt === MAX_ATTEMPTS) break;
-            // Back off 1s, then 2s, before trying again.
-            await sleep(1000 * attempt);
+                if (status !== undefined && MODEL_UNUSABLE_STATUS.has(status)) {
+                    // Not worth retrying this model; move on to the next one.
+                    unusableUntil.set(model, Date.now() + UNUSABLE_SKIP_MS);
+                    candidates = candidates.filter((m) => m !== model);
+                    continue;
+                }
+                const retryable = status === undefined || RETRYABLE_STATUS.has(status);
+                // Anything else (a bad request, a bad key) would fail on every model too.
+                if (!retryable) throw err;
+            }
         }
+        if (candidates.length === 0 || attempt === MAX_ATTEMPTS) break;
+        await sleep(1000 * attempt);
     }
 
     throw lastError;
@@ -87,11 +135,10 @@ router.post('/ask', async (req, res): Promise<any> => {
     try {
         reply = await askGemini(message);
     } catch (err) {
-        const error = err as AxiosError<any>;
-        const status = error?.response?.status;
-        console.error('Gemini error:', status ?? '', error?.response?.data?.error?.message || error.message);
+        const status = (err as AxiosError)?.response?.status;
+        console.error('Gemini error, all models failed:', errorSummary(err));
 
-        if (status === 429 || status === 503 || status === undefined) {
+        if (status === undefined || RETRYABLE_STATUS.has(status)) {
             return res.status(503).json({
                 error: 'The AI assistant is busy right now. Please try again in a minute.',
             });
