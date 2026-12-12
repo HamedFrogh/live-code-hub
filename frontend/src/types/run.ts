@@ -20,6 +20,8 @@ interface ServerLanguage {
     label: string
     extensions: string[]
     version: string
+    // Wandbox compiler name, when the browser can call Wandbox directly.
+    compiler?: string
 }
 
 interface RunContext {

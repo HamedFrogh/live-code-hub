@@ -10,6 +10,8 @@ export interface ServerLanguage {
     extensions: string[]
     // Names this language has in Wandbox's compiler list (matched case-insensitively).
     wandbox: string[]
+    // Compiler family to use when Wandbox has it (gcc, so <bits/stdc++.h> works).
+    prefer?: string
     // Name of the language in Piston.
     piston: string
     // Extra files sent along with the main file (for example C/C++ headers).
@@ -17,12 +19,13 @@ export interface ServerLanguage {
 }
 
 export const SERVER_LANGUAGES: ServerLanguage[] = [
-    { id: "c", label: "C", extensions: ["c"], wandbox: ["C"], piston: "c", companionExtensions: ["h"] },
+    { id: "c", label: "C", extensions: ["c"], wandbox: ["C"], prefer: "gcc", piston: "c", companionExtensions: ["h"] },
     {
         id: "cpp",
         label: "C++",
         extensions: ["cpp", "cc", "cxx", "c++"],
         wandbox: ["C++"],
+        prefer: "gcc",
         piston: "c++",
         companionExtensions: ["h", "hpp", "hh", "hxx"],
     },

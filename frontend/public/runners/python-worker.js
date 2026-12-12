@@ -1,5 +1,5 @@
 /* Runs Python in the browser with Pyodide (CPython compiled to WebAssembly).
- * It runs in a Web Worker, so a slow or endless program never freezes the page;
+ * It runs in a module Web Worker (Pyodide refuses classic workers), so a slow or endless program never freezes the page;
  * the page stops it by ending the worker.
  *
  * Messages in:  { type: "preload" }
@@ -26,8 +26,9 @@ let pyodidePromise = null
 const loadPython = () => {
     if (!pyodidePromise) {
         pyodidePromise = (async () => {
-            importScripts(`${PYODIDE_URL}pyodide.js`)
-            // eslint-disable-next-line no-undef
+            // Pyodide only runs in module workers, so the page starts this file
+            // with { type: "module" } and Pyodide is loaded with import().
+            const { loadPyodide } = await import(`${PYODIDE_URL}pyodide.mjs`)
             const py = await loadPyodide({ indexURL: PYODIDE_URL })
             py.runPython(HARNESS)
             return py
@@ -145,7 +146,9 @@ const run = async ({ main, files, stdin }) => {
     } catch (err) {
         post({
             type: "fatal",
-            message: "Python couldn't start in this browser. Check your internet connection and try again.",
+            message:
+                "Python couldn't start in this browser. Check your internet connection and try again." +
+                (err && err.message ? `\n(${err.message})` : ""),
         })
         return
     }

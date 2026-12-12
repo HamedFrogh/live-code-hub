@@ -6,12 +6,13 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.findLanguage = exports.extensionOf = exports.SERVER_LANGUAGES = void 0;
 exports.SERVER_LANGUAGES = [
-    { id: "c", label: "C", extensions: ["c"], wandbox: ["C"], piston: "c", companionExtensions: ["h"] },
+    { id: "c", label: "C", extensions: ["c"], wandbox: ["C"], prefer: "gcc", piston: "c", companionExtensions: ["h"] },
     {
         id: "cpp",
         label: "C++",
         extensions: ["cpp", "cc", "cxx", "c++"],
         wandbox: ["C++"],
+        prefer: "gcc",
         piston: "c++",
         companionExtensions: ["h", "hpp", "hh", "hxx"],
     },

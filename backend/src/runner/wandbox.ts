@@ -2,7 +2,7 @@
 // no account or API key. Docs: https://github.com/melpon/wandbox (kennel2/API.rst).
 
 import { ServerLanguage, SERVER_LANGUAGES, extensionOf } from "./languages"
-import { fetchJson } from "./http"
+import { fetchJson, fetchText } from "./http"
 import { RunRequest, RunResult, RunnerError, RuntimeInfo, StepResult } from "./types"
 
 export interface WandboxCompiler {
@@ -62,7 +62,8 @@ export const pickCompiler = (
     const names = lang.wandbox.map((n) => n.toLowerCase())
     const matching = compilers.filter((c) => names.includes(String(c.language).toLowerCase()))
     const stable = matching.filter((c) => !UNSTABLE.test(c.name) && !UNSTABLE.test(c.version))
-    const pool = stable.length > 0 ? stable : matching
+    const preferred = lang.prefer ? stable.filter((c) => c.name.startsWith(`${lang.prefer}-`)) : []
+    const pool = preferred.length > 0 ? preferred : stable.length > 0 ? stable : matching
     return [...pool].sort((a, b) => compareVersions(b.version, a.version))[0]
 }
 
@@ -96,6 +97,61 @@ const toNumberOrNull = (value: unknown): number | null => {
     return Number.isFinite(n) ? n : null
 }
 
+export interface WandboxAnswer {
+    status: string | null
+    signal: string | null
+    compiler_output: string
+    compiler_error: string
+    program_output: string
+    program_error: string
+}
+
+// Joins the events of a compile.ndjson answer into one result.
+export const parseNdjson = (text: string): WandboxAnswer => {
+    const answer: WandboxAnswer = {
+        status: null,
+        signal: null,
+        compiler_output: "",
+        compiler_error: "",
+        program_output: "",
+        program_error: "",
+    }
+    let events = 0
+    for (const line of text.split("\n")) {
+        if (!line.trim()) continue
+        let event: { type?: string; data?: unknown }
+        try {
+            event = JSON.parse(line)
+        } catch {
+            continue
+        }
+        events++
+        const data = event.data === undefined || event.data === null ? "" : String(event.data)
+        switch (event.type) {
+            case "CompilerMessageS":
+                answer.compiler_output += data
+                break
+            case "CompilerMessageE":
+                answer.compiler_error += data
+                break
+            case "StdOut":
+                answer.program_output += data
+                break
+            case "StdErr":
+                answer.program_error += data
+                break
+            case "ExitCode":
+                answer.status = data
+                break
+            case "Signal":
+                answer.signal = data
+                break
+        }
+    }
+    if (events === 0) throw new RunnerError(`${SERVICE} sent an answer that couldn't be read.`)
+    return answer
+}
+
 export const runOnWandbox = async (lang: ServerLanguage, request: RunRequest): Promise<RunResult> => {
     const compilers = await getCompilers()
     const compiler = pickCompiler(compilers, lang)
@@ -120,23 +176,26 @@ export const runOnWandbox = async (lang: ServerLanguage, request: RunRequest): P
         body.codes = companions.map((f) => ({ file: f.name, code: f.content }))
     }
 
-    const data = await fetchJson(
-        `${baseUrl()}/api/compile.json`,
+    // compile.ndjson answers with one JSON event per line, e.g.
+    // {"type":"StdOut","data":"hello\n"}. It is what Wandbox's own site uses.
+    const text = await fetchText(
+        `${baseUrl()}/api/compile.ndjson`,
         {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body),
         },
-        45000,
+        30000,
         SERVICE,
     )
+    const data = parseNdjson(text)
 
     const status = toNumberOrNull(data.status)
     const signal = data.signal ? String(data.signal) : null
-    const compileOut = String(data.compiler_output || "")
-    const compileErr = String(data.compiler_error || "")
-    const programOut = String(data.program_output || "")
-    const programErr = String(data.program_error || "")
+    const compileOut = data.compiler_output
+    const compileErr = data.compiler_error
+    const programOut = data.program_output
+    const programErr = data.program_error
 
     // If the program produced nothing and the compiler complained, the compile failed.
     const compileFailed = !programOut && !programErr && !!compileErr && status !== 0
