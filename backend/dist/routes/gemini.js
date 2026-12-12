@@ -19,42 +19,92 @@ const ChatHistory_1 = __importDefault(require("../models/ChatHistory"));
 const authMiddleware_1 = require("../middleware/authMiddleware");
 dotenv_1.default.config();
 const router = express_1.default.Router();
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
+const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const API_KEY = process.env.GEMINI_API_KEY;
+// Models are tried in order: the first is preferred, the rest are fallbacks.
+// Override with GEMINI_MODELS, a comma-separated list, e.g. "gemini-4-hydrogen,gemini-3.8-flash".
+const DEFAULT_MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash'];
+const MODELS = (() => {
+    const fromEnv = (process.env.GEMINI_MODELS || '')
+        .split(',')
+        .map((m) => m.trim())
+        .filter((m) => /^[a-z0-9][a-z0-9.-]*$/i.test(m));
+    return fromEnv.length > 0 ? fromEnv : DEFAULT_MODELS;
+})();
 const MAX_ATTEMPTS = 3;
 const REQUEST_TIMEOUT_MS = 20000;
+// Stop starting new attempts after this long, so the user isn't left waiting.
+const TOTAL_BUDGET_MS = 45000;
 const MAX_MESSAGE_LENGTH = 20000;
-// Google answers 429 or 503 when the model is busy; these are worth a retry.
+// Google answers 429 or 503 when the model is busy; these are worth a retry or a fallback.
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
+// 404 means the model name is unknown, 403 that this key may not use it.
+const MODEL_UNUSABLE_STATUS = new Set([403, 404]);
+// After a model turns out unusable, skip it for a while instead of asking again on every message.
+const UNUSABLE_SKIP_MS = 10 * 60 * 1000;
+const unusableUntil = new Map();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const askGemini = (message) => __awaiter(void 0, void 0, void 0, function* () {
+const callModel = (model, message) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a, _b, _c, _d;
+    const response = yield axios_1.default.post(`${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`, { contents: [{ parts: [{ text: message }] }] }, {
+        headers: {
+            'Content-Type': 'application/json',
+            // Sent as a header so the key never appears in URLs or logs.
+            'x-goog-api-key': API_KEY || '',
+        },
+        timeout: REQUEST_TIMEOUT_MS,
+    });
+    const parts = (_d = (_c = (_b = (_a = response.data) === null || _a === void 0 ? void 0 : _a.candidates) === null || _b === void 0 ? void 0 : _b[0]) === null || _c === void 0 ? void 0 : _c.content) === null || _d === void 0 ? void 0 : _d.parts;
+    const text = Array.isArray(parts)
+        ? parts.map((p) => p.text || '').join('').trim()
+        : '';
+    return text || 'Sorry, I could not come up with an answer to that. Please try rephrasing your question.';
+});
+const errorSummary = (err) => {
     var _a, _b, _c, _d, _e;
+    const error = err;
+    return `${(_b = (_a = error === null || error === void 0 ? void 0 : error.response) === null || _a === void 0 ? void 0 : _a.status) !== null && _b !== void 0 ? _b : ''} ${((_e = (_d = (_c = error === null || error === void 0 ? void 0 : error.response) === null || _c === void 0 ? void 0 : _c.data) === null || _d === void 0 ? void 0 : _d.error) === null || _e === void 0 ? void 0 : _e.message) || (error === null || error === void 0 ? void 0 : error.message) || ''}`.trim();
+};
+// Each round tries every usable model in order, so a busy first model falls back
+// to the next one right away. If all are busy, wait (1s, then 2s) and go again.
+const askGemini = (message) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a;
+    const startedAt = Date.now();
     let lastError;
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-        try {
-            const response = yield axios_1.default.post(GEMINI_API_URL, { contents: [{ parts: [{ text: message }] }] }, {
-                headers: {
-                    'Content-Type': 'application/json',
-                    // Sent as a header so the key never appears in URLs or logs.
-                    'x-goog-api-key': API_KEY || '',
-                },
-                timeout: REQUEST_TIMEOUT_MS,
-            });
-            const parts = (_d = (_c = (_b = (_a = response.data) === null || _a === void 0 ? void 0 : _a.candidates) === null || _b === void 0 ? void 0 : _b[0]) === null || _c === void 0 ? void 0 : _c.content) === null || _d === void 0 ? void 0 : _d.parts;
-            const text = Array.isArray(parts)
-                ? parts.map((p) => p.text || '').join('').trim()
-                : '';
-            return text || 'Sorry, I could not come up with an answer to that. Please try rephrasing your question.';
+    const now = Date.now();
+    let candidates = MODELS.filter((m) => { var _a; return ((_a = unusableUntil.get(m)) !== null && _a !== void 0 ? _a : 0) <= now; });
+    if (candidates.length === 0)
+        candidates = [...MODELS];
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS && candidates.length > 0; attempt++) {
+        for (const model of [...candidates]) {
+            if (Date.now() - startedAt > TOTAL_BUDGET_MS)
+                throw lastError;
+            try {
+                const reply = yield callModel(model, message);
+                unusableUntil.delete(model);
+                if (model !== MODELS[0])
+                    console.warn(`Gemini: answered by fallback model ${model}`);
+                return reply;
+            }
+            catch (err) {
+                lastError = err;
+                const status = (_a = err === null || err === void 0 ? void 0 : err.response) === null || _a === void 0 ? void 0 : _a.status;
+                console.warn(`Gemini: ${model} failed (attempt ${attempt}):`, errorSummary(err));
+                if (status !== undefined && MODEL_UNUSABLE_STATUS.has(status)) {
+                    // Not worth retrying this model; move on to the next one.
+                    unusableUntil.set(model, Date.now() + UNUSABLE_SKIP_MS);
+                    candidates = candidates.filter((m) => m !== model);
+                    continue;
+                }
+                const retryable = status === undefined || RETRYABLE_STATUS.has(status);
+                // Anything else (a bad request, a bad key) would fail on every model too.
+                if (!retryable)
+                    throw err;
+            }
         }
-        catch (err) {
-            lastError = err;
-            const status = (_e = err === null || err === void 0 ? void 0 : err.response) === null || _e === void 0 ? void 0 : _e.status;
-            const retryable = status === undefined || RETRYABLE_STATUS.has(status);
-            if (!retryable || attempt === MAX_ATTEMPTS)
-                break;
-            // Back off 1s, then 2s, before trying again.
-            yield sleep(1000 * attempt);
-        }
+        if (candidates.length === 0 || attempt === MAX_ATTEMPTS)
+            break;
+        yield sleep(1000 * attempt);
     }
     throw lastError;
 });
@@ -71,7 +121,7 @@ router.get('/history/:username', (req, res) => __awaiter(void 0, void 0, void 0,
     }
 }));
 router.post('/ask', (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b, _c, _d, _e;
+    var _a, _b;
     const username = (0, authMiddleware_1.getAuthUsername)(req);
     const message = typeof ((_a = req.body) === null || _a === void 0 ? void 0 : _a.message) === 'string' ? req.body.message.trim() : '';
     if (!message) {
@@ -89,10 +139,9 @@ router.post('/ask', (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         reply = yield askGemini(message);
     }
     catch (err) {
-        const error = err;
-        const status = (_b = error === null || error === void 0 ? void 0 : error.response) === null || _b === void 0 ? void 0 : _b.status;
-        console.error('Gemini error:', status !== null && status !== void 0 ? status : '', ((_e = (_d = (_c = error === null || error === void 0 ? void 0 : error.response) === null || _c === void 0 ? void 0 : _c.data) === null || _d === void 0 ? void 0 : _d.error) === null || _e === void 0 ? void 0 : _e.message) || error.message);
-        if (status === 429 || status === 503 || status === undefined) {
+        const status = (_b = err === null || err === void 0 ? void 0 : err.response) === null || _b === void 0 ? void 0 : _b.status;
+        console.error('Gemini error, all models failed:', errorSummary(err));
+        if (status === undefined || RETRYABLE_STATUS.has(status)) {
             return res.status(503).json({
                 error: 'The AI assistant is busy right now. Please try again in a minute.',
             });
