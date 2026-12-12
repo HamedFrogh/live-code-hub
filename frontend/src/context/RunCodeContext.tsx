@@ -8,6 +8,7 @@ import {
 import { FileSystemItem } from "@/types/file"
 import { authHeaders } from "@/utils/authUtils"
 import { COMPANION_EXTENSIONS, extensionOf, getRunTarget } from "@/utils/runLanguages"
+import { WandboxUnreachable, loadWandboxLanguages, prepareJava, runOnWandbox } from "@/utils/wandbox"
 import axios from "axios"
 import {
     ReactNode,
@@ -37,6 +38,8 @@ export const useRunCode = () => {
 const BROWSER_TIME_LIMIT_MS = 30000
 // More output than this is cut, so an endless print loop can't freeze the page.
 const MAX_OUTPUT_CHARS = 200000
+// A program sent to Wandbox is stopped after this long.
+const REMOTE_TIME_LIMIT_MS = 40000
 // Files beyond this total size aren't copied into the Python file system.
 const MAX_PROJECT_CHARS = 2 * 1024 * 1024
 
@@ -92,11 +95,23 @@ const RunCodeContextProvider = ({ children }: { children: ReactNode }) => {
     // Ends the current run; set while a run is in progress.
     const stopCurrent = useRef<(() => void) | null>(null)
 
+    // Set when the browser can't reach Wandbox, so runs go through the server instead.
+    const directBroken = useRef(false)
+
     useEffect(() => {
-        axios
-            .get("/api/run/languages")
-            .then((res) => setServerLanguages(res.data?.languages || []))
-            .catch((error) => console.warn("Couldn't load the server languages:", error?.message))
+        // Ask Wandbox for its compilers directly; if that fails, ask the server.
+        loadWandboxLanguages()
+            .then((languages) => {
+                if (languages.length === 0) throw new Error("no languages")
+                setServerLanguages(languages)
+            })
+            .catch(() => {
+                directBroken.current = true
+                axios
+                    .get("/api/run/languages")
+                    .then((res) => setServerLanguages(res.data?.languages || []))
+                    .catch((error) => console.warn("Couldn't load the server languages:", error?.message))
+            })
     }, [])
 
     const target = useMemo(
@@ -300,6 +315,112 @@ const RunCodeContextProvider = ({ children }: { children: ReactNode }) => {
         [append, finish, input],
     )
 
+    // Languages other than Python and JavaScript: straight from the browser to
+    // Wandbox when possible (fast, output streams in), otherwise through the server.
+    const runRemote = useCallback(
+        async (
+            projectFiles: ProjectFile[],
+            mainName: string,
+            mainContent: string,
+            langId: string,
+            startedAt: number,
+        ) => {
+            let lang = serverLanguages.find((l) => l.id === langId)
+            if (!lang?.compiler && !directBroken.current) {
+                // The language list may still be loading.
+                try {
+                    const languages = await loadWandboxLanguages()
+                    lang = languages.find((l) => l.extensions.includes(extensionOf(mainName))) || lang
+                } catch {
+                    directBroken.current = true
+                }
+            }
+            if (!lang?.compiler || directBroken.current) {
+                append("system", "Running on the server...\n")
+                return runOnServer(projectFiles, mainName, mainContent, langId, startedAt)
+            }
+
+            const controller = new AbortController()
+            let ended = false
+            let timedOut = false
+            const end = (newStatus: RunStatus, code: number | null, note?: string) => {
+                if (ended) return
+                ended = true
+                clearTimeout(timer)
+                if (note) append("system", note)
+                finish(newStatus, code, startedAt)
+            }
+            const timer = setTimeout(() => {
+                timedOut = true
+                controller.abort()
+            }, REMOTE_TIME_LIMIT_MS)
+            stopCurrent.current = () => {
+                controller.abort()
+                end("stopped", null, "\nStopped.")
+            }
+
+            const companions = COMPANION_EXTENSIONS[langId] || []
+            const codes = projectFiles
+                .filter((f) => companions.includes(extensionOf(f.path)))
+                .map((f) => ({ file: f.path.split("/").pop() || f.path, code: f.content }))
+
+            append("system", `${lang.label} (${lang.version})\n`)
+            let gotAnything = false
+            try {
+                const result = await runOnWandbox({
+                    compiler: lang.compiler,
+                    code: langId === "java" ? prepareJava(mainContent) : mainContent,
+                    codes,
+                    stdin: input,
+                    signal: controller.signal,
+                    onOutput: (stream, text) => {
+                        gotAnything = true
+                        if (ended) return
+                        append(stream === "stdout" || stream === "compile-out" ? "stdout" : "stderr", text)
+                        if (outputSize.current > MAX_OUTPUT_CHARS) {
+                            controller.abort()
+                            end("stopped", null, "\nStopped: the program printed too much output.")
+                        }
+                    },
+                })
+                if (ended) return
+                if (result.compileFailed) {
+                    end(
+                        "error",
+                        result.exitCode ?? 1,
+                        "\nThe program didn't compile. Fix the errors above and press Run again.",
+                    )
+                    return
+                }
+                end(
+                    result.exitCode === 0 ? "success" : "error",
+                    result.exitCode,
+                    result.signal ? `\nThe program was stopped (${result.signal}).` : undefined,
+                )
+            } catch (error) {
+                if (ended) return
+                if (error instanceof WandboxUnreachable && !gotAnything) {
+                    // Blocked network or browser: let the server try.
+                    clearTimeout(timer)
+                    directBroken.current = true
+                    stopCurrent.current = null
+                    append("system", "Couldn't reach the code runner from your browser. Trying through the server...\n")
+                    return runOnServer(projectFiles, mainName, mainContent, langId, startedAt)
+                }
+                if (timedOut) {
+                    end(
+                        "stopped",
+                        null,
+                        `\nStopped after ${REMOTE_TIME_LIMIT_MS / 1000} seconds. The program may have an endless loop, or the code runner is slow right now.`,
+                    )
+                    return
+                }
+                end("error", null, `\n${(error as Error)?.message || "Running the code failed."}\n`)
+            }
+        },
+        [append, finish, input, runOnServer, serverLanguages],
+    )
+
     const runCode = useCallback(() => {
         if (stopCurrent.current) return
         setIsConsoleOpen(true)
@@ -349,10 +470,9 @@ const RunCodeContextProvider = ({ children }: { children: ReactNode }) => {
         } else if (runTarget.where === "browser") {
             runInBrowser("javascript", { type: "run", code: content, stdin: input }, startedAt)
         } else {
-            append("system", "Running on the server...\n")
-            runOnServer(files, activeFile.name, content, runTarget.id, startedAt)
+            runRemote(files, activeFile.name, content, runTarget.id, startedAt)
         }
-    }, [activeFile, append, fileStructure, input, runInBrowser, runOnServer, serverLanguages])
+    }, [activeFile, append, fileStructure, input, runInBrowser, runRemote, serverLanguages])
 
     const stopRun = useCallback(() => {
         stopCurrent.current?.()

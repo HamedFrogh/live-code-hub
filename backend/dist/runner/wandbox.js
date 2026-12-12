@@ -11,7 +11,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.runOnWandbox = exports.prepareJava = exports.listWandboxRuntimes = exports.pickCompiler = exports.getCompilers = exports.clearWandboxCache = void 0;
+exports.runOnWandbox = exports.parseNdjson = exports.prepareJava = exports.listWandboxRuntimes = exports.pickCompiler = exports.getCompilers = exports.clearWandboxCache = void 0;
 const languages_1 = require("./languages");
 const http_1 = require("./http");
 const types_1 = require("./types");
@@ -63,7 +63,8 @@ const pickCompiler = (compilers, lang) => {
     const names = lang.wandbox.map((n) => n.toLowerCase());
     const matching = compilers.filter((c) => names.includes(String(c.language).toLowerCase()));
     const stable = matching.filter((c) => !UNSTABLE.test(c.name) && !UNSTABLE.test(c.version));
-    const pool = stable.length > 0 ? stable : matching;
+    const preferred = lang.prefer ? stable.filter((c) => c.name.startsWith(`${lang.prefer}-`)) : [];
+    const pool = preferred.length > 0 ? preferred : stable.length > 0 ? stable : matching;
     return [...pool].sort((a, b) => compareVersions(b.version, a.version))[0];
 };
 exports.pickCompiler = pickCompiler;
@@ -96,6 +97,55 @@ const toNumberOrNull = (value) => {
     const n = Number(value);
     return Number.isFinite(n) ? n : null;
 };
+// Joins the events of a compile.ndjson answer into one result.
+const parseNdjson = (text) => {
+    const answer = {
+        status: null,
+        signal: null,
+        compiler_output: "",
+        compiler_error: "",
+        program_output: "",
+        program_error: "",
+    };
+    let events = 0;
+    for (const line of text.split("\n")) {
+        if (!line.trim())
+            continue;
+        let event;
+        try {
+            event = JSON.parse(line);
+        }
+        catch (_a) {
+            continue;
+        }
+        events++;
+        const data = event.data === undefined || event.data === null ? "" : String(event.data);
+        switch (event.type) {
+            case "CompilerMessageS":
+                answer.compiler_output += data;
+                break;
+            case "CompilerMessageE":
+                answer.compiler_error += data;
+                break;
+            case "StdOut":
+                answer.program_output += data;
+                break;
+            case "StdErr":
+                answer.program_error += data;
+                break;
+            case "ExitCode":
+                answer.status = data;
+                break;
+            case "Signal":
+                answer.signal = data;
+                break;
+        }
+    }
+    if (events === 0)
+        throw new types_1.RunnerError(`${SERVICE} sent an answer that couldn't be read.`);
+    return answer;
+};
+exports.parseNdjson = parseNdjson;
 const runOnWandbox = (lang, request) => __awaiter(void 0, void 0, void 0, function* () {
     const compilers = yield (0, exports.getCompilers)();
     const compiler = (0, exports.pickCompiler)(compilers, lang);
@@ -115,17 +165,20 @@ const runOnWandbox = (lang, request) => __awaiter(void 0, void 0, void 0, functi
     if (companions.length > 0) {
         body.codes = companions.map((f) => ({ file: f.name, code: f.content }));
     }
-    const data = yield (0, http_1.fetchJson)(`${baseUrl()}/api/compile.json`, {
+    // compile.ndjson answers with one JSON event per line, e.g.
+    // {"type":"StdOut","data":"hello\n"}. It is what Wandbox's own site uses.
+    const text = yield (0, http_1.fetchText)(`${baseUrl()}/api/compile.ndjson`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
-    }, 45000, SERVICE);
+    }, 30000, SERVICE);
+    const data = (0, exports.parseNdjson)(text);
     const status = toNumberOrNull(data.status);
     const signal = data.signal ? String(data.signal) : null;
-    const compileOut = String(data.compiler_output || "");
-    const compileErr = String(data.compiler_error || "");
-    const programOut = String(data.program_output || "");
-    const programErr = String(data.program_error || "");
+    const compileOut = data.compiler_output;
+    const compileErr = data.compiler_error;
+    const programOut = data.program_output;
+    const programErr = data.program_error;
     // If the program produced nothing and the compiler complained, the compile failed.
     const compileFailed = !programOut && !programErr && !!compileErr && status !== 0;
     const result = {

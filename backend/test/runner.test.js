@@ -32,8 +32,24 @@ const fakeFetch = (handler) => {
     return calls
 }
 
+// Turns a compile.json-style answer into the compile.ndjson lines Wandbox streams.
+const toNdjson = (a) =>
+    [
+        { type: "Control", data: "Start" },
+        a.compiler_output && { type: "CompilerMessageS", data: a.compiler_output },
+        a.compiler_error && { type: "CompilerMessageE", data: a.compiler_error },
+        a.program_output && { type: "StdOut", data: a.program_output },
+        a.program_error && { type: "StdErr", data: a.program_error },
+        a.signal && { type: "Signal", data: a.signal },
+        a.status !== undefined && { type: "ExitCode", data: a.status },
+        { type: "Control", data: "Finish" },
+    ]
+        .filter(Boolean)
+        .map((e) => JSON.stringify(e))
+        .join("\n") + "\n"
+
 const wandboxHandler = (compileAnswer) => (url) =>
-    url.endsWith("/api/list.json") ? { body: COMPILERS } : { body: compileAnswer }
+    url.endsWith("/api/list.json") ? { body: COMPILERS } : { body: toNdjson(compileAnswer) }
 
 test.beforeEach(() => {
     wandbox.clearWandboxCache()
@@ -78,7 +94,7 @@ test("runs C++ with stdin and header files and returns output", async () => {
     assert.deepEqual(result.run, { stdout: "Hello 42\n", stderr: "", exitCode: 0, signal: null })
     assert.equal(result.compile, undefined)
 
-    const compileCall = calls.find((c) => c.url.endsWith("/api/compile.json"))
+    const compileCall = calls.find((c) => c.url.endsWith("/api/compile.ndjson"))
     assert.equal(compileCall.body.compiler, "gcc-14.2.0")
     assert.equal(compileCall.body.stdin, "42\n")
     assert.deepEqual(compileCall.body.codes, [{ file: "util.h", code: "int f();" }])
@@ -159,4 +175,22 @@ test("rate limiter allows a burst then blocks", () => {
     assert.equal(allow("u", 20), false)
     assert.equal(allow("other", 20), true)
     assert.equal(allow("u", 1500), true)
+})
+
+test("joins streamed output split over many events", () => {
+    const text = [
+        { type: "Control", data: "Start" },
+        { type: "StdOut", data: "a" },
+        { type: "StdErr", data: "warn\n" },
+        { type: "StdOut", data: "b\n" },
+        { type: "ExitCode", data: "3" },
+        { type: "Control", data: "Finish" },
+    ]
+        .map((e) => JSON.stringify(e))
+        .join("\n")
+    const answer = wandbox.parseNdjson(text)
+    assert.equal(answer.program_output, "ab\n")
+    assert.equal(answer.program_error, "warn\n")
+    assert.equal(answer.status, "3")
+    assert.throws(() => wandbox.parseNdjson("<html>oops</html>"), /couldn't be read/)
 })
