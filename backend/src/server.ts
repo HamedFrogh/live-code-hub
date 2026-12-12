@@ -12,6 +12,7 @@ import authRoutes from './routes/authRoutes';
 import mongoose from "mongoose";
 import UserModel from './models/User'; // ✅ path to your Mongoose model
 import fileRoutes from './routes/fileRoute';
+import runRoutes from './routes/runRoute';
 import passport from "passport";
 import './passportConfig';
 import session from "express-session";
@@ -57,7 +58,8 @@ const isSafeId = (id: unknown): id is string =>
 
 const app = express()
 
-app.use(express.json())
+// 1 MB leaves room for running a file with its companion files.
+app.use(express.json({ limit: "1mb" }))
 
 app.use(cors())
 
@@ -84,6 +86,9 @@ app.use('/api/ai', geminiRoutes);
 
 
 app.use('/api/user', fileRoutes);
+
+// Run code in many languages (see src/runner).
+app.use('/api/run', runRoutes);
 
 app.use(session({
 	secret: process.env.SESSION_SECRET!,

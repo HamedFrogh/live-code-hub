@@ -26,6 +26,7 @@ const authRoutes_1 = __importDefault(require("./routes/authRoutes"));
 const mongoose_1 = __importDefault(require("mongoose"));
 const User_1 = __importDefault(require("./models/User")); // ✅ path to your Mongoose model
 const fileRoute_1 = __importDefault(require("./routes/fileRoute"));
+const runRoute_1 = __importDefault(require("./routes/runRoute"));
 const passport_1 = __importDefault(require("passport"));
 require("./passportConfig");
 const express_session_1 = __importDefault(require("express-session"));
@@ -57,7 +58,8 @@ connectDB();
 // Only allow simple ids as file keys, so they can't change the shape of the database query.
 const isSafeId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(id);
 const app = (0, express_1.default)();
-app.use(express_1.default.json());
+// 1 MB leaves room for running a file with its companion files.
+app.use(express_1.default.json({ limit: "1mb" }));
 app.use((0, cors_1.default)());
 app.use(express_1.default.static(path_1.default.join(__dirname, "..", "public"))); // Serve static files
 // Health check: reports whether the server and the database are up.
@@ -78,6 +80,8 @@ app.get('/api/health', (_req, res) => __awaiter(void 0, void 0, void 0, function
 }));
 app.use('/api/ai', gemini_1.default);
 app.use('/api/user', fileRoute_1.default);
+// Run code in many languages (see src/runner).
+app.use('/api/run', runRoute_1.default);
 app.use((0, express_session_1.default)({
     secret: process.env.SESSION_SECRET,
     resave: false,
