@@ -86,18 +86,21 @@ export default function Login(props: { disableCustomTheme?: boolean }) {
         const error = params.get("error");
         const info = params.get("info");
 
-        if (error === "not_registered") {
-            setPopupMessage("You are not registered yet. Please sign up with Google.");
+        // Google sign-in and sign-up both log you in (creating the account if
+        // needed), so only these failures can bring you back here.
+        if (error === "email_in_use") {
+            setPopupMessage("An account with this email already exists. Please sign in with your username and password.");
             setOpen(true);
         }
 
-        if (error === "already_registered") {
-            setPopupMessage("You are already registered. Please login with Google.");
+        if (error === "google_failed") {
+            setPopupMessage("Google sign-in didn't work. Please try again.");
             setOpen(true);
         }
 
-        if (info === "signup_success") {
-            setPopupMessage("Signup successful! Please login with Google.");
+        // Older links from before Google sign-up logged you in directly.
+        if (error === "not_registered" || error === "already_registered" || info === "signup_success") {
+            setPopupMessage("Please continue with Google again. It will sign you in, and create your account if you don't have one yet.");
             setOpen(true);
         }
     }, [location.search]);

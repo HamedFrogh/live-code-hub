@@ -90,18 +90,23 @@ router.post('/login', (req, res) => __awaiter(void 0, void 0, void 0, function* 
 }));
 router.get("/google/signup", passport_1.default.authenticate("google-signup", { scope: ["profile", "email"] }));
 router.get("/google/login", passport_1.default.authenticate("google-login", { scope: ["profile", "email"] }));
-router.get("/google/signup/callback", passport_1.default.authenticate("google-signup", {
-    failureRedirect: `${FRONTEND_URL}/login?error=already_registered`,
-    session: false,
-}), (_req, res) => {
-    // Redirect to login after successful signup
-    res.redirect(`${FRONTEND_URL}/login?info=signup_success`);
-});
-router.get("/google/login/callback", passport_1.default.authenticate("google-login", {
-    failureRedirect: `${FRONTEND_URL}/login?error=not_registered`,
-    session: false,
-}), (req, res) => {
-    const token = jsonwebtoken_1.default.sign({ id: req.user._id, username: req.user.username }, process.env.JWT_SECRET, { expiresIn: "7d" });
-    res.redirect(`${FRONTEND_URL}/google-success?token=${encodeURIComponent(token)}&username=${encodeURIComponent(req.user.username)}`);
-});
+// Both Google callbacks sign the user in. If the account did not exist yet,
+// findOrCreateGoogleUser (passportConfig) has just created it.
+const KNOWN_GOOGLE_ERRORS = ["email_in_use", "google_failed"];
+const googleCallback = (strategy) => (req, res, next) => {
+    passport_1.default.authenticate(strategy, { session: false }, (err, user, info) => {
+        if (err || !user) {
+            if (err)
+                console.error(`Google ${strategy} error:`, err);
+            const reason = (info === null || info === void 0 ? void 0 : info.message) && KNOWN_GOOGLE_ERRORS.includes(info.message)
+                ? info.message
+                : "google_failed";
+            return res.redirect(`${FRONTEND_URL}/login?error=${reason}`);
+        }
+        const token = jsonwebtoken_1.default.sign({ id: user._id, username: user.username }, process.env.JWT_SECRET, { expiresIn: "7d" });
+        return res.redirect(`${FRONTEND_URL}/google-success?token=${encodeURIComponent(token)}&username=${encodeURIComponent(user.username)}`);
+    })(req, res, next);
+};
+router.get("/google/signup/callback", googleCallback("google-signup"));
+router.get("/google/login/callback", googleCallback("google-login"));
 exports.default = router;
