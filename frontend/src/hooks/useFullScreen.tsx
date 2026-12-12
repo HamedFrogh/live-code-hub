@@ -22,8 +22,9 @@ function useFullScreen() {
     useEffect(() => {
         if (!isMobile) return
 
+        // Browsers may refuse full screen without a tap first; that's fine, so ignore the error.
         if (screenfull.isEnabled) {
-            screenfull.request()
+            screenfull.request().catch(() => {})
         }
     }, [isMobile])
 }

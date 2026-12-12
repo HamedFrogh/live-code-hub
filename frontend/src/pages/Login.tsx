@@ -1,3 +1,4 @@
+import { isTokenExpired } from '@/utils/authUtils';
 import * as React from 'react';
 import axios, { AxiosError } from "axios"
 import Box from '@mui/material/Box';
@@ -75,7 +76,7 @@ export default function Login(props: { disableCustomTheme?: boolean }) {
 
     useEffect(() => {
         const token = localStorage.getItem('token');
-        if (token) {
+        if (token && !isTokenExpired(token)) {
             navigate('/'); // Redirect to home or dashboard
         }
     }, [navigate]);
@@ -122,7 +123,7 @@ export default function Login(props: { disableCustomTheme?: boolean }) {
 
         try {
             const response = await axios.post(`${BACKEND_URL}/auth/login`, {
-                username: email,
+                username: email.trim(),
                 password,
             });
             localStorage.setItem("token", response.data.token)
@@ -182,7 +183,7 @@ export default function Login(props: { disableCustomTheme?: boolean }) {
                                 <FormLabel htmlFor="email">Email or Username</FormLabel>
                                 <TextField
                                     id="email"
-                                    type="email"
+                                    type="text"
                                     name="email"
                                     placeholder="Enter your email or your username"
                                     autoComplete="email"
@@ -273,7 +274,7 @@ export default function Login(props: { disableCustomTheme?: boolean }) {
                         boxShadow: 24,
                         borderRadius: 2,
                         p: 4,
-                        width: 400,
+                        width: { xs: "90%", sm: 400 },
                         textAlign: "center",
                     }}
                 >

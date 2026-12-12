@@ -18,7 +18,7 @@ const ViewButton = ({ viewName, icon }: ViewButtonProps) => {
         useViews()
     const { isNewMessage } = useChatRoom()
     const { width } = useWindowDimensions()  // Get the screen width from the hook
-    const [showTooltip, setShowTooltip] = useState(true)
+    const [showTooltip, setShowTooltip] = useState(() => window.innerWidth > 1024)
 
     useEffect(() => {
         setShowTooltip(width > 1024)
@@ -38,8 +38,9 @@ const ViewButton = ({ viewName, icon }: ViewButtonProps) => {
         <div className="relative flex items-center flex-col">
         <button
             onClick={() => handleViewClick(viewName)}
-            onMouseEnter={() => setShowTooltip(true)} // Show tooltip again on hover
+            onMouseEnter={() => setShowTooltip(width > 1024)} // Show tooltip again on hover (not on touch screens)
             className={`${buttonStyles.base} ${buttonStyles.hover}`}
+            aria-label={viewName}
             {...(showTooltip && {
                 'data-tooltip-id': `tooltip-${viewName}`,
                 'data-tooltip-content': viewName

@@ -521,7 +521,8 @@ function FileContextProvider({ children }: { children: ReactNode }) {
                 socket.emit(SocketEvent.FILE_UPDATED, {
                     fileId,
                     newContent,
-                    fileName: updatedFile?.name || "Untitled",
+                    // Leave the name out if unknown, so the saved name isn't replaced with "Untitled"
+                    fileName: updatedFile?.name,
                 });
             }
         },
