@@ -22,10 +22,19 @@ const MODELS = (() => {
     return fromEnv.length > 0 ? fromEnv : DEFAULT_MODELS;
 })();
 
+// How much the model thinks before answering. "low" keeps chat replies quick.
+// Set GEMINI_THINKING_LEVEL to another level (e.g. "medium"), or to "default" to use the model's own default.
+const THINKING_LEVEL = (process.env.GEMINI_THINKING_LEVEL || 'low').trim().toLowerCase();
+// Models that refused the thinking setting are asked again without it.
+const noThinkingConfig = new Set<string>();
+
 const MAX_ATTEMPTS = 3;
-const REQUEST_TIMEOUT_MS = 20000;
-// Stop starting new attempts after this long, so the user isn't left waiting.
-const TOTAL_BUDGET_MS = 45000;
+// Thinking models can take well over 20s on a hard question.
+const REQUEST_TIMEOUT_MS = 60000;
+// The whole answer must finish within this, so the site's proxy (which gives up at 120s) never cuts it off.
+const TOTAL_BUDGET_MS = 100000;
+// Don't start a new call with less time than this left.
+const MIN_CALL_MS = 10000;
 const MAX_MESSAGE_LENGTH = 20000;
 // Google answers 429 or 503 when the model is busy; these are worth a retry or a fallback.
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
@@ -37,19 +46,32 @@ const unusableUntil = new Map<string, number>();
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const callModel = async (model: string, message: string): Promise<string> => {
-    const response = await axios.post(
-        `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`,
-        { contents: [{ parts: [{ text: message }] }] },
-        {
+const callModel = async (model: string, message: string, timeoutMs: number): Promise<string> => {
+    const body: Record<string, unknown> = { contents: [{ parts: [{ text: message }] }] };
+    const sendThinking = THINKING_LEVEL !== 'default' && THINKING_LEVEL !== '' && !noThinkingConfig.has(model);
+    if (sendThinking) {
+        body.generationConfig = { thinkingConfig: { thinkingLevel: THINKING_LEVEL } };
+    }
+
+    let response;
+    try {
+        response = await axios.post(`${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`, body, {
             headers: {
                 'Content-Type': 'application/json',
                 // Sent as a header so the key never appears in URLs or logs.
                 'x-goog-api-key': API_KEY || '',
             },
-            timeout: REQUEST_TIMEOUT_MS,
-        },
-    );
+            timeout: timeoutMs,
+        });
+    } catch (err) {
+        // A model that doesn't accept this thinking setting answers 400: ask it again without the setting.
+        if (sendThinking && (err as AxiosError)?.response?.status === 400) {
+            console.warn(`Gemini: ${model} refused thinkingLevel "${THINKING_LEVEL}", retrying without it:`, errorSummary(err));
+            noThinkingConfig.add(model);
+            return callModel(model, message, timeoutMs);
+        }
+        throw err;
+    }
 
     const parts = response.data?.candidates?.[0]?.content?.parts;
     const text = Array.isArray(parts)
@@ -74,9 +96,10 @@ const askGemini = async (message: string): Promise<string> => {
 
     for (let attempt = 1; attempt <= MAX_ATTEMPTS && candidates.length > 0; attempt++) {
         for (const model of [...candidates]) {
-            if (Date.now() - startedAt > TOTAL_BUDGET_MS) throw lastError;
+            const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
+            if (remaining < MIN_CALL_MS) throw lastError;
             try {
-                const reply = await callModel(model, message);
+                const reply = await callModel(model, message, Math.min(REQUEST_TIMEOUT_MS, remaining));
                 unusableUntil.delete(model);
                 if (model !== MODELS[0]) console.warn(`Gemini: answered by fallback model ${model}`);
                 return reply;
@@ -97,6 +120,7 @@ const askGemini = async (message: string): Promise<string> => {
             }
         }
         if (candidates.length === 0 || attempt === MAX_ATTEMPTS) break;
+        if (TOTAL_BUDGET_MS - (Date.now() - startedAt) < MIN_CALL_MS + 1000 * attempt) break;
         await sleep(1000 * attempt);
     }
 
