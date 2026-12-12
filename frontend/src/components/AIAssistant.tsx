@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
 import ReactMarkdown from 'react-markdown';
+import { authHeaders, getAuthUsername, logout } from '@/utils/authUtils';
 
 type Message = {
     sender: 'user' | 'ai';
@@ -9,9 +10,14 @@ type Message = {
 
 const STORAGE_KEY = 'ai-chat-history';
 
-
-
-
+// Turns a failed request into a message the user can act on.
+const errorText = (err: unknown): string => {
+    const error = err as AxiosError<{ error?: string; message?: string }>;
+    const serverMessage = error.response?.data?.error || error.response?.data?.message;
+    if (serverMessage) return `⚠️ ${serverMessage}`;
+    if (!error.response) return '⚠️ Could not reach the server. Check your connection and try again.';
+    return '⚠️ Error getting response. Please try again.';
+};
 
 const AIAssistant: React.FC = () => {
     const [input, setInput] = useState('');
@@ -19,13 +25,14 @@ const AIAssistant: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const bottomRef = useRef<HTMLDivElement>(null);
 
-
-    const [username, setUsername] = useState(() => localStorage.getItem('username') || 'guest123');
+    const [username, setUsername] = useState(
+        () => getAuthUsername() || localStorage.getItem('username') || '',
+    );
 
     // Listen for username changes in localStorage (e.g., after login)
     useEffect(() => {
         const handleStorage = () => {
-            const storedUsername = localStorage.getItem('username');
+            const storedUsername = getAuthUsername() || localStorage.getItem('username');
             if (storedUsername && storedUsername !== username) {
                 setUsername(storedUsername);
             }
@@ -36,20 +43,24 @@ const AIAssistant: React.FC = () => {
 
     // Load saved messages on mount and when username changes
     useEffect(() => {
-        // Only fetch if username is set and not default
-        if (!username || username === 'guest123') return;
+        if (!username) return;
         const fetchHistory = async () => {
             try {
-                const res = await axios.get(`/api/ai/history/${username}`);
+                const res = await axios.get(`/api/ai/history/${encodeURIComponent(username)}`, {
+                    headers: authHeaders(),
+                });
                 setMessages(res.data.messages || []);
             } catch (err) {
+                if ((err as AxiosError).response?.status === 401) {
+                    logout();
+                    return;
+                }
                 console.error('Failed to load chat history:', err);
             }
         };
 
         fetchHistory();
     }, [username]);
-
 
     const handleReset = async () => {
         if (!username) return;
@@ -58,35 +69,38 @@ const AIAssistant: React.FC = () => {
         if (!confirmed) return;
 
         try {
-            await axios.delete(`/api/ai/history/${username}`);
+            await axios.delete(`/api/ai/history/${encodeURIComponent(username)}`, {
+                headers: authHeaders(),
+            });
             setMessages([]);
         } catch (err) {
             console.error('Failed to reset chat:', err);
         }
     };
 
-
     // Scroll to bottom on message update
     useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
     }, [messages]);
 
-
     const sendMessage = async () => {
-        if (!input.trim()) return;
+        const text = input.trim();
+        if (!text || loading) return;
 
-        const userMsg = { sender: 'user' as const, text: input };
-        setMessages(prev => [...prev, userMsg]);
+        setMessages(prev => [...prev, { sender: 'user', text }]);
         setInput('');
         setLoading(true);
 
         try {
-            const res = await axios.post('/api/ai/ask', {username,  message: input });
-            const aiMsg = { sender: 'ai' as const, text: res.data.reply };
-            setMessages(prev => [...prev, aiMsg]);
+            const res = await axios.post(
+                '/api/ai/ask',
+                { username, message: text },
+                { headers: authHeaders() },
+            );
+            setMessages(prev => [...prev, { sender: 'ai', text: res.data.reply }]);
         } catch (error) {
-            setMessages(prev => [...prev, { sender: 'ai', text: '⚠️ Error getting response.' }]);
+            setMessages(prev => [...prev, { sender: 'ai', text: errorText(error) }]);
         } finally {
             setLoading(false);
         }
@@ -100,48 +114,51 @@ const AIAssistant: React.FC = () => {
     };
 
     return (
-        <div className="w-full max-w-xl mx-auto bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg shadow p-4 flex flex-col h-[70vh]">
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2">AI Assistant</h2>
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
             <button
                 onClick={handleReset}
-                className="text-sm text-red-500 hover:underline ml-auto"
+                className="ml-auto text-sm text-red-400 hover:underline"
             >
                 Clear Chat
             </button>
-            <div className="flex-1 overflow-y-auto space-y-2 p-2 border rounded bg-gray-50 dark:bg-gray-800">
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto rounded-md bg-darkHover p-2">
+                {messages.length === 0 && !loading && (
+                    <p className="p-2 text-sm text-gray-400">
+                        Ask a question about your code to get started.
+                    </p>
+                )}
                 {messages.map((msg, i) => (
                     <div
                         key={i}
-                        className={`p-2 rounded text-sm whitespace-pre-wrap break-words ${
+                        className={`max-w-[85%] break-words rounded-md p-2 text-sm ${
                             msg.sender === 'user'
-                                ? 'bg-blue-500 text-white self-end ml-auto max-w-[80%]'
-                                : 'bg-gray-200 dark:bg-gray-700 text-black dark:text-white self-start mr-auto max-w-[80%]'
+                                ? 'ml-auto whitespace-pre-wrap bg-primary text-black'
+                                : 'mr-auto bg-dark text-white'
                         }`}
                     >
-                        <div className="prose prose-sm dark:prose-invert">
+                        <div className="ai-markdown">
                             <ReactMarkdown>{msg.text}</ReactMarkdown>
                         </div>
                     </div>
-
                 ))}
                 {loading && (
-                    <div className="text-sm text-gray-500 dark:text-gray-400 italic">AI is typing...</div>
+                    <div className="text-sm italic text-gray-400">AI is typing...</div>
                 )}
                 <div ref={bottomRef} />
             </div>
-            <div className="mt-3 flex gap-2">
-        <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            rows={1}
-            placeholder="Type your question..."
-            className="flex-1 resize-none rounded border border-gray-300 dark:border-gray-600 p-2 dark:bg-gray-900 dark:text-white"
-        />
+            <div className="flex gap-2">
+                <textarea
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    rows={2}
+                    placeholder="Type your question..."
+                    className="min-w-0 flex-1 resize-none rounded-md border border-gray-500 bg-dark p-2 text-white outline-none focus:border-primary"
+                />
                 <button
                     onClick={sendMessage}
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded disabled:opacity-50"
-                    disabled={loading}
+                    className="rounded-md bg-primary px-4 py-2 font-semibold text-black disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={loading || !input.trim()}
                 >
                     Send
                 </button>

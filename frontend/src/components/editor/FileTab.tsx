@@ -69,14 +69,14 @@ function FileTab() {
 
     return (
         <div
-            className="flex h-[50px] w-full select-none gap-2 overflow-x-auto p-2 pb-0"
+            className="flex h-[50px] w-full shrink-0 select-none gap-2 overflow-x-auto overflow-y-hidden p-2 pb-0"
             ref={fileTabRef}
         >
             {openFiles.map((file) => (
                 <span
                     key={file.id}
                     className={cn(
-                        "flex w-fit cursor-pointer items-center rounded-t-md px-2 py-1 text-white",
+                        "flex w-fit max-w-[220px] shrink-0 cursor-pointer items-center rounded-t-md px-2 py-1 text-white",
                         { "bg-darkHover": file.id === activeFile?.id },
                     )}
                     onClick={() => changeActiveFile(file.id)}
@@ -95,7 +95,11 @@ function FileTab() {
                     <IoClose
                         className="ml-3 inline rounded-md hover:bg-darkHover"
                         size={20}
-                        onClick={() => closeFile(file.id)}
+                        onClick={(e) => {
+                            // Don't also run the tab's click, which would reopen the closed file
+                            e.stopPropagation()
+                            closeFile(file.id)
+                        }}
                     />
                 </span>
             ))}

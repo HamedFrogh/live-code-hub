@@ -1,12 +1,11 @@
 import { useFileSystem } from "@/context/FileContext"
 import useResponsive from "@/hooks/useResponsive"
-import cn from "classnames"
 import Editor from "./Editor"
 import FileTab from "./FileTab"
 
 function EditorComponent() {
     const { openFiles } = useFileSystem()
-    const { minHeightReached } = useResponsive()
+    const { viewHeight } = useResponsive()
 
     if (openFiles.length <= 0) {
         return (
@@ -19,14 +18,16 @@ function EditorComponent() {
     }
 
     return (
+        // The tabs take a fixed 50px and the editor fills the rest of the visible height,
+        // so nothing ends up behind the bottom bar on phones.
         <main
-            className={cn("flex w-full flex-col overflow-x-auto md:h-screen", {
-                "h-[calc(100vh-50px)]": !minHeightReached,
-                "h-full": minHeightReached,
-            })}
+            className="flex w-full flex-col overflow-hidden"
+            style={{ height: viewHeight }}
         >
             <FileTab />
-            <Editor />
+            <div className="min-h-0 w-full flex-1 overflow-hidden">
+                <Editor />
+            </div>
         </main>
     )
 }

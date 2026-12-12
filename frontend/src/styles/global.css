@@ -56,10 +56,6 @@ body {
 
 /* Editor */
 
-.cm-editor {
-    max-height: 93vh;
-}
-
 .cm-editor .cm-scroller {
     font-family: "Space Mono", monospace;
     /* min-height: 100vh; */
@@ -72,15 +68,6 @@ select {
     cursor: pointer;
 }
 
-@media screen and (max-width: 768px) {
-    .cm-editor {
-        max-height: calc(93vh - 60px);
-    }
-
-    .cm-editor .cm-scroller {
-        min-height: calc(93vh - 60px);
-    }
-}
 
 
 
@@ -97,4 +84,62 @@ select {
     80% {
         transform: rotate(10deg);
     }
+}
+
+/* Full visible height. dvh follows the phone's browser bars; vh is the fallback. */
+.app-height {
+    height: 100vh;
+    height: 100dvh;
+}
+
+.app-min-height {
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+/* AI assistant answers (markdown) */
+.ai-markdown p {
+    margin: 0.25rem 0;
+}
+
+.ai-markdown ul,
+.ai-markdown ol {
+    margin: 0.25rem 0;
+    padding-left: 1.25rem;
+}
+
+.ai-markdown ul {
+    list-style: disc;
+}
+
+.ai-markdown ol {
+    list-style: decimal;
+}
+
+.ai-markdown pre {
+    margin: 0.5rem 0;
+    max-width: 100%;
+    overflow-x: auto;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 0.5rem;
+    white-space: pre;
+}
+
+.ai-markdown code {
+    font-family: "Space Mono", monospace;
+    font-size: 0.85em;
+}
+
+.ai-markdown :not(pre) > code {
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.25);
+    padding: 0 0.25rem;
+}
+
+.ai-markdown h1,
+.ai-markdown h2,
+.ai-markdown h3 {
+    margin: 0.5rem 0 0.25rem;
+    font-weight: 600;
 }

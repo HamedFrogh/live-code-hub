@@ -27,7 +27,8 @@
         const { activityState, setActivityState } = useAppContext()
         const { socket } = useSocket()
         const { isMobile } = useWindowDimensions()
-        const [showTooltip, setShowTooltip] = useState(true)
+        // Tooltips only help with a mouse; on touch screens they stick on screen.
+        const [showTooltip, setShowTooltip] = useState(() => window.innerWidth > 1024)
 
        
 
@@ -49,7 +50,7 @@
             <aside className="flex w-full md:h-full md:max-h-full md:min-h-full md:w-auto">
                 <div
                     className={cn(
-                        "fixed bottom-0 left-0 z-50 flex h-[50px] w-full gap-4 self-end overflow-hidden border-t border-darkHover bg-dark p-2 md:static md:h-full md:w-[50px] md:min-w-[50px] md:flex-col md:border-r md:border-t-0 md:p-2 md:pt-4",
+                        "fixed bottom-0 left-0 z-50 flex h-[50px] w-full items-center justify-around gap-1 self-end overflow-hidden border-t border-darkHover bg-dark px-1 max-md:[&_button]:p-1.5 max-md:[&_svg]:h-6 max-md:[&_svg]:w-6 md:static md:h-full md:w-[50px] md:min-w-[50px] md:flex-col md:items-stretch md:justify-start md:gap-4 md:border-r md:border-t-0 md:p-2 md:pt-4",
                         {
                             hidden: minHeightReached,
                         },
@@ -85,9 +86,14 @@
 
                     {/* Button to change activity state coding or drawing */}
                     <div className="flex items-center justify-center h-fit">
-                        <button className="flex items-center justify-cente  rounded transition-colors duration-200 ease-in-out hover:bg-[#3D404A] p-1.5"
+                        <button className="flex items-center justify-center rounded transition-colors duration-200 ease-in-out hover:bg-[#3D404A] p-1.5"
                         onClick={changeState}
-                        onMouseEnter={() => setShowTooltip(true)}
+                        onMouseEnter={() => setShowTooltip(window.innerWidth > 1024)}
+                        aria-label={
+                                activityState === ACTIVITY_STATE.CODING
+                                    ? "Switch to Drawing Mode"
+                                    : "Switch to Coding Mode"
+                        }
                         data-tooltip-id="activity-state-tooltip"
                         data-tooltip-content={
                                 activityState === ACTIVITY_STATE.CODING 

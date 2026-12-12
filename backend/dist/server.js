@@ -29,6 +29,7 @@ const fileRoute_1 = __importDefault(require("./routes/fileRoute"));
 const passport_1 = __importDefault(require("passport"));
 require("./passportConfig");
 const express_session_1 = __importDefault(require("express-session"));
+const authMiddleware_1 = require("./middleware/authMiddleware");
 const logger = winston_1.default.createLogger({
     level: "info",
     format: winston_1.default.format.combine(winston_1.default.format.timestamp(), winston_1.default.format.json()),
@@ -39,24 +40,42 @@ const logger = winston_1.default.createLogger({
 });
 exports.default = logger;
 dotenv_1.default.config();
-const connectDB = () => __awaiter(void 0, void 0, void 0, function* () {
+// Keep the server running if the database is unreachable (for example, a paused
+// Atlas cluster) and keep retrying, instead of exiting and crashing the service.
+const connectDB = (...args_1) => __awaiter(void 0, [...args_1], void 0, function* (attempt = 1) {
     try {
-        yield mongoose_1.default.connect(process.env.MONGO_URI || '', {
-            useNewUrlParser: true,
-            useUnifiedTopology: true,
-        });
+        yield mongoose_1.default.connect(process.env.MONGO_URI || '');
         console.log('MongoDB connected...');
     }
     catch (err) {
-        console.error('MongoDB connection error:', err);
-        process.exit(1);
+        const delay = Math.min(60000, 5000 * attempt);
+        console.error(`MongoDB connection error (attempt ${attempt}), retrying in ${delay / 1000}s:`, err.message);
+        setTimeout(() => connectDB(attempt + 1), delay);
     }
 });
 connectDB();
+// Only allow simple ids as file keys, so they can't change the shape of the database query.
+const isSafeId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(id);
 const app = (0, express_1.default)();
 app.use(express_1.default.json());
 app.use((0, cors_1.default)());
-app.use(express_1.default.static(path_1.default.join(__dirname, "public"))); // Serve static files
+app.use(express_1.default.static(path_1.default.join(__dirname, "..", "public"))); // Serve static files
+// Health check: reports whether the server and the database are up.
+// The "Keep database awake" GitHub workflow calls this to stop Atlas pausing the cluster.
+app.get('/api/health', (_req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        if (mongoose_1.default.connection.readyState !== 1 || !mongoose_1.default.connection.db) {
+            res.status(503).json({ status: 'error', database: 'disconnected' });
+            return;
+        }
+        yield mongoose_1.default.connection.db.admin().ping();
+        yield User_1.default.estimatedDocumentCount();
+        res.status(200).json({ status: 'ok', database: 'connected' });
+    }
+    catch (err) {
+        res.status(503).json({ status: 'error', database: 'error' });
+    }
+}));
 app.use('/api/ai', gemini_1.default);
 app.use('/api/user', fileRoute_1.default);
 app.use((0, express_session_1.default)({
@@ -102,14 +121,20 @@ io.on("connection", (socket) => {
     logger.info(`Client connected: ${socket.id}`);
     // Handle user actions
     socket.on(socket_1.SocketEvent.JOIN_REQUEST, (payload) => {
-        console.log("🔥 Full payload received from client:", payload);
-        const { roomId, username, authUsername } = payload;
-        console.log("Authenticated user:", authUsername);
-        socket.data.authUsername = authUsername;
-        // Log the received data for debugging
-        logger.info("Join-request received", { roomId, username });
+        var _a, _b;
+        const { roomId, username, token } = payload || {};
+        if (typeof roomId !== "string" || typeof username !== "string" || !roomId || !username) {
+            return;
+        }
+        // Files are only saved for a user whose login token checks out.
+        // A username sent by the browser alone is not trusted.
+        socket.data.authUsername = (_b = (_a = (0, authMiddleware_1.verifyToken)(token)) === null || _a === void 0 ? void 0 : _a.username) !== null && _b !== void 0 ? _b : null;
+        logger.info("Join-request received", { roomId, username, authenticated: !!socket.data.authUsername });
+        // Drop entries left behind by connections that are already gone
+        // (for example after a page reload), so the same name can join again.
+        userSocketMap = userSocketMap.filter((u) => u.roomId !== roomId || u.username !== username || io.sockets.sockets.has(u.socketId));
         // Check is username exist in the room
-        const isUsernameExist = getUsersInRoom(roomId).filter((u) => u.username === username);
+        const isUsernameExist = getUsersInRoom(roomId).filter((u) => u.username === username && u.socketId !== socket.id);
         if (isUsernameExist.length > 0) {
             logger.warn("Username already exists in room", { roomId, username });
             io.to(socket.id).emit(socket_1.SocketEvent.USERNAME_EXISTS);
@@ -124,19 +149,20 @@ io.on("connection", (socket) => {
             socketId: socket.id,
             currentFile: null,
         };
+        userSocketMap = userSocketMap.filter((u) => u.socketId !== socket.id);
         userSocketMap.push(user);
         socket.join(roomId);
         logger.info("User joined room", { roomId, username });
         socket.broadcast.to(roomId).emit(socket_1.SocketEvent.USER_JOINED, { user });
         const users = getUsersInRoom(roomId);
         io.to(socket.id).emit(socket_1.SocketEvent.JOIN_ACCEPTED, { user, users });
-        logger.info("Join-accepted emitted", { user, users });
+        logger.info("Join-accepted emitted", { roomId, username, userCount: users.length });
     });
     socket.on("disconnecting", () => {
         const user = getUserBySocketId(socket.id);
         if (!user)
             return;
-        logger.info("User disconnecting", { socketId: socket.id, user });
+        logger.info("User disconnecting", { socketId: socket.id, roomId: user.roomId, username: user.username });
         const roomId = user.roomId;
         socket.broadcast
             .to(roomId)
@@ -156,7 +182,7 @@ io.on("connection", (socket) => {
         const roomId = getRoomId(socket.id);
         if (!roomId)
             return;
-        logger.info("Directory created", { parentDirId, newDirectory, roomId });
+        logger.info("Directory created", { parentDirId, roomId });
         socket.broadcast.to(roomId).emit(socket_1.SocketEvent.DIRECTORY_CREATED, {
             parentDirId,
             newDirectory,
@@ -166,7 +192,7 @@ io.on("connection", (socket) => {
         const roomId = getRoomId(socket.id);
         if (!roomId)
             return;
-        logger.info("Directory updated", { dirId, children, roomId });
+        logger.info("Directory updated", { dirId, roomId });
         socket.broadcast.to(roomId).emit(socket_1.SocketEvent.DIRECTORY_UPDATED, {
             dirId,
             children,
@@ -204,21 +230,23 @@ io.on("connection", (socket) => {
         const roomId = getRoomId(socket.id);
         if (!roomId)
             return;
-        logger.info("File updated", { fileId, newContent, roomId });
         socket.broadcast.to(roomId).emit(socket_1.SocketEvent.FILE_UPDATED, {
             fileId,
             newContent,
         });
-        // ✅ Save to MongoDB if user is authenticated
+        // Save to MongoDB if the user is logged in.
+        // This runs on every edit, so it is not logged (the content can be large).
         const authUsername = socket.data.authUsername;
-        if (authUsername) {
+        if (authUsername && isSafeId(fileId) && typeof newContent === "string") {
+            const update = { [`files.${fileId}.content`]: newContent };
+            if (typeof fileName === "string" && fileName.trim()) {
+                update[`files.${fileId}.name`] = fileName;
+            }
             try {
-                yield User_1.default.updateOne({ username: authUsername }, { $set: { [`files.${fileId}`]: { content: newContent, name: fileName } } }, { upsert: true });
-                logger.info(`✅ File saved for ${authUsername}: ${fileName}`);
-                logger.info(`File saved to DB for user ${authUsername}`, { fileId });
+                yield User_1.default.updateOne({ username: authUsername }, { $set: update });
             }
             catch (error) {
-                logger.error("❌ Failed to save file to DB", { error });
+                logger.error("Failed to save file to DB", { fileId, error: error.message });
             }
         }
     }));
@@ -231,6 +259,11 @@ io.on("connection", (socket) => {
             fileId,
             newName,
         });
+        // Keep the saved copy's name in step, if this file was saved before.
+        const authUsername = socket.data.authUsername;
+        if (authUsername && isSafeId(fileId) && typeof newName === "string" && newName.trim()) {
+            User_1.default.updateOne({ username: authUsername, [`files.${fileId}`]: { $exists: true } }, { $set: { [`files.${fileId}.name`]: newName } }).catch((error) => logger.error("Failed to rename file in DB", { fileId, error: error.message }));
+        }
     });
     socket.on(socket_1.SocketEvent.FILE_DELETED, (_a) => __awaiter(void 0, [_a], void 0, function* ({ fileId }) {
         const roomId = getRoomId(socket.id);
@@ -240,13 +273,13 @@ io.on("connection", (socket) => {
         socket.broadcast.to(roomId).emit(socket_1.SocketEvent.FILE_DELETED, { fileId });
         // ✅ Also delete from MongoDB if user is authenticated
         const authUsername = socket.data.authUsername;
-        if (authUsername) {
+        if (authUsername && isSafeId(fileId)) {
             try {
                 yield User_1.default.updateOne({ username: authUsername }, { $unset: { [`files.${fileId}`]: "" } });
                 logger.info(`🗑️ File deleted from DB for user ${authUsername}`, { fileId });
             }
             catch (error) {
-                logger.error("❌ Failed to delete file from DB", { error });
+                logger.error("Failed to delete file from DB", { fileId, error: error.message });
             }
         }
     }));
@@ -286,7 +319,7 @@ io.on("connection", (socket) => {
         const roomId = getRoomId(socket.id);
         if (!roomId)
             return;
-        logger.info("Message sent", { roomId, message });
+        logger.info("Message sent", { roomId });
         socket.broadcast
             .to(roomId)
             .emit(socket_1.SocketEvent.RECEIVE_MESSAGE, { message });
@@ -303,7 +336,6 @@ io.on("connection", (socket) => {
         if (!user)
             return;
         const roomId = user.roomId;
-        logger.info("User typing started", { user, cursorPosition });
         socket.broadcast.to(roomId).emit(socket_1.SocketEvent.TYPING_START, { user });
     });
     socket.on(socket_1.SocketEvent.TYPING_PAUSE, () => {
@@ -317,7 +349,6 @@ io.on("connection", (socket) => {
         if (!user)
             return;
         const roomId = user.roomId;
-        logger.info("User typing paused", { user });
         socket.broadcast.to(roomId).emit(socket_1.SocketEvent.TYPING_PAUSE, { user });
     });
     socket.on(socket_1.SocketEvent.REQUEST_DRAWING, () => {
@@ -330,7 +361,6 @@ io.on("connection", (socket) => {
             .emit(socket_1.SocketEvent.REQUEST_DRAWING, { socketId: socket.id });
     });
     socket.on(socket_1.SocketEvent.SYNC_DRAWING, ({ drawingData, socketId }) => {
-        logger.info("Drawing synchronized", { socketId, drawingData });
         socket.broadcast
             .to(socketId)
             .emit(socket_1.SocketEvent.SYNC_DRAWING, { drawingData });
@@ -339,7 +369,6 @@ io.on("connection", (socket) => {
         const roomId = getRoomId(socket.id);
         if (!roomId)
             return;
-        logger.info("Drawing updated", { roomId, snapshot });
         socket.broadcast.to(roomId).emit(socket_1.SocketEvent.DRAWING_UPDATE, {
             snapshot,
         });

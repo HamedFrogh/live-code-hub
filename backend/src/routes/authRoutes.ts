@@ -9,7 +9,15 @@ const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
 
 // Register a new user
 router.post('/register', async (req, res): Promise<any> => {
-    const { username, password } = req.body;
+    const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+    if (username.length < 3) {
+        return res.status(400).json({ message: 'Username must be at least 3 characters long.' });
+    }
+    if (password.length < 6) {
+        return res.status(400).json({ message: 'Password must be at least 6 characters long.' });
+    }
 
     try {
         // Check if the user already exists
@@ -33,18 +41,26 @@ router.post('/register', async (req, res): Promise<any> => {
         res.status(201).json({ message: 'User registered successfully' });
     } catch (error) {
         console.error('Registration error:', error);
-        res.status(500).json({ message: 'Error registering user', error });
+        res.status(500).json({ message: 'Error registering user' });
     }
 });
 
 
 // Login a user
 router.post('/login', async (req, res): Promise<any> => {
-    const { username, password } = req.body;
+    const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+    if (!username || !password) {
+        return res.status(400).json({ message: 'Please enter your username and password.' });
+    }
 
     try {
-        // Check if the user exists
-        const user = await User.findOne({ username });
+        // Check if the user exists. New accounts are saved in lowercase,
+        // so also try the lowercase form when the exact name is not found.
+        const user =
+            (await User.findOne({ username })) ||
+            (await User.findOne({ username: username.toLowerCase() }));
         if (!user) {
             return res.status(404).json({ message: 'User not found. Please sign up first.' });
         }
@@ -66,12 +82,14 @@ router.post('/login', async (req, res): Promise<any> => {
         const token = jwt.sign(
             { id: user._id, username: user.username },
             process.env.JWT_SECRET || '',
-            { expiresIn: '1h' }
+            // Same lifetime as Google sign-in, so people are not logged out mid-session.
+            { expiresIn: '7d' }
         );
 
         res.status(200).json({ token, username: user.username });
     } catch (error) {
-        res.status(500).json({ message: 'Error logging in', error });
+        console.error('Login error:', error);
+        res.status(500).json({ message: 'Error logging in' });
     }
 });
 
@@ -104,7 +122,9 @@ router.get(
             process.env.JWT_SECRET!,
             { expiresIn: "7d" }
         );
-        res.redirect(`${FRONTEND_URL}/google-success?token=${token}&username=${req.user.username}`);
+        res.redirect(
+            `${FRONTEND_URL}/google-success?token=${encodeURIComponent(token)}&username=${encodeURIComponent(req.user.username)}`
+        );
     }
 );
 

@@ -9,6 +9,7 @@ import { v4 as uuidv4 } from "uuid"
 import logo from "@/assets/logo.svg"
 import { useFileSystem } from "@/context/FileContext";
 import { FileSystemItem } from "@/types/file";
+import { authHeaders, getAuthUsername } from "@/utils/authUtils";
 
 
 
@@ -63,13 +64,7 @@ const FormComponent = () => {
         toast.loading("Joining room...")
         setStatus(USER_STATUS.ATTEMPTING_JOIN)
 
-        console.log("⬆️ Sending to emitJoinRequest:", {
-            roomId: currentUser.roomId,
-            username: currentUser.username,
-            token: localStorage.getItem("token")
-        });
-        console.log("📤 Calling emitJoinRequest...");
-        emitJoinRequest(currentUser.roomId, currentUser.username); // ✅ Uses your decoded logic
+        emitJoinRequest(currentUser.roomId, currentUser.username)
 
 
 
@@ -81,14 +76,16 @@ const FormComponent = () => {
     useEffect(() => {
 
         const fetchSavedFiles = async () => {
-            const authUsername = localStorage.getItem("token")
-                ? JSON.parse(atob(localStorage.getItem("token")!.split('.')[1])).username
-                : null;
+            const authUsername = getAuthUsername();
 
             if (!authUsername) return;
 
             try {
-                const res = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/user/files/${authUsername}`);
+                const res = await fetch(
+                    `${import.meta.env.VITE_BACKEND_URL}/api/user/files/${encodeURIComponent(authUsername)}`,
+                    { headers: authHeaders() },
+                );
+                if (!res.ok) return;
                 const data = await res.json();
 
                 const openFiles: FileSystemItem[] = Object.entries(data.files || {}).map(

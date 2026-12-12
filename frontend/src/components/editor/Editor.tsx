@@ -3,7 +3,6 @@ import { useFileSystem } from "@/context/FileContext"
 import { useSettings } from "@/context/SettingContext"
 import { useSocket } from "@/context/SocketContext"
 import usePageEvents from "@/hooks/usePageEvents"
-import useResponsive from "@/hooks/useResponsive"
 import { editorThemes } from "@/resources/Themes"
 import { SocketEvent } from "@/types/socket"
 import { color } from "@uiw/codemirror-extensions-color"
@@ -23,7 +22,6 @@ function Editor() {
     const { activeFile, updateFileContent } = useFileSystem()
     const { theme, language, fontSize } = useSettings()
     const { socket } = useSocket()
-    const { viewHeight } = useResponsive()
     const [timeOut, setTimeOut] = useState(setTimeout(() => {}, 0))
     const filteredUsers = useMemo(
         () => users.filter((u) => u.username !== currentUser.username),
@@ -34,14 +32,11 @@ function Editor() {
     const onCodeChange = (code: string, view: ViewUpdate) => {
         if (!activeFile) return
 
-        // Sync content directly to file system
+        // Sync content to the file system. updateFileContent also sends the
+        // change (with the file name) to the other users and the server.
         updateFileContent(activeFile.id, code)
         const cursorPosition = view.state?.selection?.main?.head
         socket.emit(SocketEvent.TYPING_START, { cursorPosition })
-        socket.emit(SocketEvent.FILE_UPDATED, {
-            fileId: activeFile.id,
-            newContent: code,
-        })
         clearTimeout(timeOut)
 
         const newTimeOut = setTimeout(
@@ -83,11 +78,11 @@ function Editor() {
             onChange={onCodeChange}
             value={activeFile?.content}
             extensions={extensions}
-            minHeight="100%"
+            height="100%"
             maxWidth="100vw"
             style={{
                 fontSize: fontSize + "px",
-                height: viewHeight,
+                height: "100%",
                 position: "relative",
             }}
         />

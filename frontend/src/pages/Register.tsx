@@ -1,3 +1,4 @@
+import { isTokenExpired } from '@/utils/authUtils';
 import React, { useEffect, useState } from "react"
 import axios, {AxiosError} from 'axios';
 import Box from '@mui/material/Box';
@@ -82,7 +83,7 @@ const Register = () => {
 
     useEffect(() => {
         const token = localStorage.getItem('token');
-        if (token) {
+        if (token && !isTokenExpired(token)) {
             navigate('/'); // Redirect to home or dashboard
         }
     }, [navigate]);

@@ -6,7 +6,6 @@ import { useAppContext } from "@/context/AppContext"
 import { useSocket } from "@/context/SocketContext"
 import useFullScreen from "@/hooks/useFullScreen"
 import useUserActivity from "@/hooks/useUserActivity"
-import { SocketEvent } from "@/types/socket"
 import { USER_STATUS, User } from "@/types/user"
 import { useEffect } from "react"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
@@ -19,7 +18,7 @@ function EditorPage() {
     const navigate = useNavigate()
     const { roomId } = useParams()
     const { status, setCurrentUser, currentUser } = useAppContext()
-    const { socket } = useSocket()
+    const { emitJoinRequest } = useSocket()
     const location = useLocation()
 
     useEffect(() => {
@@ -32,7 +31,9 @@ function EditorPage() {
         } else if (roomId) {
             const user: User = { username, roomId }
             setCurrentUser(user)
-            socket.emit(SocketEvent.JOIN_REQUEST, user)
+            // Rejoin with the login token (for example after a page reload),
+            // so the user's files keep saving.
+            emitJoinRequest(roomId, username)
         }
     }, [
         currentUser.username,
@@ -40,7 +41,7 @@ function EditorPage() {
         navigate,
         roomId,
         setCurrentUser,
-        socket,
+        emitJoinRequest,
     ])
 
     if (status === USER_STATUS.CONNECTION_FAILED) {

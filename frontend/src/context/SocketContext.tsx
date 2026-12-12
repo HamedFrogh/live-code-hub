@@ -16,6 +16,7 @@ import {
 import { toast } from "react-hot-toast"
 import { Socket, io } from "socket.io-client"
 import { useAppContext } from "./AppContext"
+import { getAuthUsername, getToken } from "@/utils/authUtils"
 
 
 
@@ -57,33 +58,18 @@ const SocketProvider = ({ children }: { children: ReactNode }) => {
 
 
 
-    const emitJoinRequest = (roomId: string, username: string) => {
-        const token = localStorage.getItem("token");
-        let authUsername: string | null = null;
-
-        try {
-            if (token) {
-                const base64Payload = token.split('.')[1];
-                const decodedPayload = JSON.parse(atob(base64Payload));
-                authUsername = decodedPayload.username;
-            }
-        } catch (e) {
-            console.error("❌ Failed to decode token", e);
-        }
-
-        // Add FULL confirmation log
-        console.log("✅ Emitting JOIN_REQUEST with:", {
-            roomId,
-            username,
-            authUsername
-        });
-
-        socket.emit("join-request", {
-            roomId,
-            username,
-            authUsername
-        });
-    };
+    // The server checks the token before it saves any files for this user.
+    const emitJoinRequest = useCallback(
+        (roomId: string, username: string) => {
+            socket.emit(SocketEvent.JOIN_REQUEST, {
+                roomId,
+                username,
+                token: getToken(),
+                authUsername: getAuthUsername(),
+            })
+        },
+        [socket],
+    )
 
 
 
