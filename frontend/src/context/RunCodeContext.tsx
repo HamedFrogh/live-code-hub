@@ -110,7 +110,8 @@ const RunCodeContextProvider = ({ children }: { children: ReactNode }) => {
     const getWorker = useCallback((kind: WorkerKind): Worker => {
         let worker = workers.current[kind]
         if (!worker) {
-            worker = new Worker(WORKER_URLS[kind])
+            // Pyodide only works in a module worker; the JavaScript runner is a classic one.
+            worker = new Worker(WORKER_URLS[kind], { type: kind === "python" ? "module" : "classic" })
             workers.current[kind] = worker
         }
         return worker
