@@ -7,7 +7,7 @@ import ChatHistory from '../models/ChatHistory';
 dotenv.config();
 const router = express.Router();
 
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
 const API_KEY = process.env.GEMINI_API_KEY;
 
 // 🔁 Load history
