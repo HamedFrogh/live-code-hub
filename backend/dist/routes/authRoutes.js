@@ -21,7 +21,15 @@ const router = express_1.default.Router();
 const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
 // Register a new user
 router.post('/register', (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const { username, password } = req.body;
+    var _a, _b;
+    const username = typeof ((_a = req.body) === null || _a === void 0 ? void 0 : _a.username) === 'string' ? req.body.username.trim().toLowerCase() : '';
+    const password = typeof ((_b = req.body) === null || _b === void 0 ? void 0 : _b.password) === 'string' ? req.body.password : '';
+    if (username.length < 3) {
+        return res.status(400).json({ message: 'Username must be at least 3 characters long.' });
+    }
+    if (password.length < 6) {
+        return res.status(400).json({ message: 'Password must be at least 6 characters long.' });
+    }
     try {
         // Check if the user already exists
         const existingUser = yield User_1.default.findOne({ username });
@@ -42,15 +50,22 @@ router.post('/register', (req, res) => __awaiter(void 0, void 0, void 0, functio
     }
     catch (error) {
         console.error('Registration error:', error);
-        res.status(500).json({ message: 'Error registering user', error });
+        res.status(500).json({ message: 'Error registering user' });
     }
 }));
 // Login a user
 router.post('/login', (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const { username, password } = req.body;
+    var _a, _b;
+    const username = typeof ((_a = req.body) === null || _a === void 0 ? void 0 : _a.username) === 'string' ? req.body.username.trim() : '';
+    const password = typeof ((_b = req.body) === null || _b === void 0 ? void 0 : _b.password) === 'string' ? req.body.password : '';
+    if (!username || !password) {
+        return res.status(400).json({ message: 'Please enter your username and password.' });
+    }
     try {
-        // Check if the user exists
-        const user = yield User_1.default.findOne({ username });
+        // Check if the user exists. New accounts are saved in lowercase,
+        // so also try the lowercase form when the exact name is not found.
+        const user = (yield User_1.default.findOne({ username })) ||
+            (yield User_1.default.findOne({ username: username.toLowerCase() }));
         if (!user) {
             return res.status(404).json({ message: 'User not found. Please sign up first.' });
         }
@@ -63,11 +78,14 @@ router.post('/login', (req, res) => __awaiter(void 0, void 0, void 0, function* 
             return res.status(400).json({ message: 'Invalid credentials' });
         }
         // Generate a JWT token
-        const token = jsonwebtoken_1.default.sign({ id: user._id, username: user.username }, process.env.JWT_SECRET || '', { expiresIn: '1h' });
+        const token = jsonwebtoken_1.default.sign({ id: user._id, username: user.username }, process.env.JWT_SECRET || '', 
+        // Same lifetime as Google sign-in, so people are not logged out mid-session.
+        { expiresIn: '7d' });
         res.status(200).json({ token, username: user.username });
     }
     catch (error) {
-        res.status(500).json({ message: 'Error logging in', error });
+        console.error('Login error:', error);
+        res.status(500).json({ message: 'Error logging in' });
     }
 }));
 router.get("/google/signup", passport_1.default.authenticate("google-signup", { scope: ["profile", "email"] }));
@@ -84,6 +102,6 @@ router.get("/google/login/callback", passport_1.default.authenticate("google-log
     session: false,
 }), (req, res) => {
     const token = jsonwebtoken_1.default.sign({ id: req.user._id, username: req.user.username }, process.env.JWT_SECRET, { expiresIn: "7d" });
-    res.redirect(`${FRONTEND_URL}/google-success?token=${token}&username=${req.user.username}`);
+    res.redirect(`${FRONTEND_URL}/google-success?token=${encodeURIComponent(token)}&username=${encodeURIComponent(req.user.username)}`);
 });
 exports.default = router;

@@ -14,12 +14,17 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = __importDefault(require("express"));
 const User_1 = __importDefault(require("../models/User"));
+const authMiddleware_1 = require("../middleware/authMiddleware");
 const router = express_1.default.Router();
-// Load files for a specific user
-router.get('/files/:username', (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const { username } = req.params;
+// Load the saved files of the logged-in user.
+// The username in the URL must match the user in the token, so nobody can read another user's files.
+router.get('/files/:username', authMiddleware_1.authenticateToken, (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const authUsername = (0, authMiddleware_1.getAuthUsername)(req);
+    if (req.params.username !== authUsername) {
+        return res.status(403).json({ message: 'You can only load your own files.' });
+    }
     try {
-        const user = yield User_1.default.findOne({ username });
+        const user = yield User_1.default.findOne({ username: authUsername });
         if (!user) {
             return res.status(404).json({ message: 'User not found' });
         }
@@ -27,7 +32,7 @@ router.get('/files/:username', (req, res) => __awaiter(void 0, void 0, void 0, f
     }
     catch (error) {
         console.error('Error loading files:', error);
-        res.status(500).json({ message: 'Failed to load files', error });
+        res.status(500).json({ message: 'Failed to load files' });
     }
 }));
 exports.default = router;
