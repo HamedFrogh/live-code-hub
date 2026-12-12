@@ -1,0 +1,27 @@
+name: Keep database awake
+
+# MongoDB Atlas pauses free clusters after 30 days without activity.
+# This wakes the Render service, which connects to the database on start,
+# then calls an API route that runs a database query.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # every Monday 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake the service and query the database
+        run: |
+          url="https://live-code-hub.onrender.com/api/user/files/keepalive-check"
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 "$url" || echo 000)
+            echo "Attempt $i: HTTP $code"
+            # 404 means the service is up and the database lookup ran (no such user)
+            if [ "$code" = "404" ] || [ "$code" = "200" ]; then exit 0; fi
+            sleep 30
+          done
+          echo "Service or database did not respond correctly" >&2
+          exit 1
