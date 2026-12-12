@@ -1,14 +1,24 @@
-import axiosInstance from "@/api/"
-import { Language, RunContext as RunContextType } from "@/types/run"
-import langMap from "lang-map"
+import {
+    OutputChunk,
+    OutputStream,
+    RunContext as RunContextType,
+    RunStatus,
+    ServerLanguage,
+} from "@/types/run"
+import { FileSystemItem } from "@/types/file"
+import { authHeaders } from "@/utils/authUtils"
+import { COMPANION_EXTENSIONS, extensionOf, getRunTarget } from "@/utils/runLanguages"
+import axios from "axios"
 import {
     ReactNode,
     createContext,
+    useCallback,
     useContext,
     useEffect,
+    useMemo,
+    useRef,
     useState,
 } from "react"
-import toast from "react-hot-toast"
 import { useFileSystem } from "./FileContext"
 
 const RunCodeContext = createContext<RunContextType | null>(null)
@@ -23,125 +33,360 @@ export const useRunCode = () => {
     return context
 }
 
+// A program running in the browser is stopped after this long.
+const BROWSER_TIME_LIMIT_MS = 30000
+// More output than this is cut, so an endless print loop can't freeze the page.
+const MAX_OUTPUT_CHARS = 200000
+// Files beyond this total size aren't copied into the Python file system.
+const MAX_PROJECT_CHARS = 2 * 1024 * 1024
+
+type WorkerKind = "python" | "javascript"
+
+const WORKER_URLS: Record<WorkerKind, string> = {
+    python: "/runners/python-worker.js",
+    javascript: "/runners/js-worker.js",
+}
+
+interface ProjectFile {
+    id: string
+    path: string
+    content: string
+}
+
+// All files in the project with their paths, e.g. "utils/helpers.py".
+const flattenFiles = (item: FileSystemItem, prefix = ""): ProjectFile[] => {
+    if (item.type === "file") {
+        return [{ id: item.id, path: `${prefix}${item.name}`, content: item.content ?? "" }]
+    }
+    return (item.children || []).flatMap((child) =>
+        flattenFiles(child, child.type === "directory" ? `${prefix}${child.name}/` : prefix),
+    )
+}
+
+const serverErrorMessage = (error: any): string => {
+    if (axios.isCancel(error)) return ""
+    const status = error?.response?.status
+    const message = error?.response?.data?.message
+    if (status === 401) return "Please log in again to run this language."
+    if (message) return message
+    if (!error?.response) {
+        return "The server can't be reached. It may be waking up; please try again in a minute."
+    }
+    return `Running the code failed (HTTP ${status}).`
+}
+
 const RunCodeContextProvider = ({ children }: { children: ReactNode }) => {
-    const fileSystem = useFileSystem();
-    const activeFile = fileSystem.activeFile;
-    console.log("💡 RunContext sees:", activeFile?.name);
+    const { activeFile, fileStructure } = useFileSystem()
     const [input, setInput] = useState<string>("")
-    const [output, setOutput] = useState<string>("")
-    const [isRunning, setIsRunning] = useState<boolean>(false)
-    const [supportedLanguages, setSupportedLanguages] = useState<Language[]>([])
-    const [selectedLanguage, setSelectedLanguage] = useState<Language>({
-        language: "",
-        version: "",
-        aliases: [],
-    })
+    const [output, setOutput] = useState<OutputChunk[]>([])
+    const [status, setStatus] = useState<RunStatus>("idle")
+    const [exitCode, setExitCode] = useState<number | null>(null)
+    const [durationMs, setDurationMs] = useState<number | null>(null)
+    const [serverLanguages, setServerLanguages] = useState<ServerLanguage[]>([])
+    const [isConsoleOpen, setIsConsoleOpen] = useState<boolean>(false)
+
+    const workers = useRef<Partial<Record<WorkerKind, Worker>>>({})
+    const pendingChunks = useRef<OutputChunk[]>([])
+    const outputSize = useRef(0)
+    const flushScheduled = useRef(false)
+    // Ends the current run; set while a run is in progress.
+    const stopCurrent = useRef<(() => void) | null>(null)
 
     useEffect(() => {
-        const fetchSupportedLanguages = async () => {
-            try {
-                const languages = await axiosInstance.get("/runtimes")
-                setSupportedLanguages(languages.data)
-            } catch (error: any) {
-                toast.error("Failed to fetch supported languages")
-                if (error?.response?.data) console.error(error?.response?.data)
-            }
-        }
-
-        fetchSupportedLanguages()
+        axios
+            .get("/api/run/languages")
+            .then((res) => setServerLanguages(res.data?.languages || []))
+            .catch((error) => console.warn("Couldn't load the server languages:", error?.message))
     }, [])
 
-    // Set the selected language based on the file extension
+    const target = useMemo(
+        () =>
+            activeFile
+                ? getRunTarget(activeFile.name, activeFile.content || "", serverLanguages)
+                : null,
+        [activeFile, serverLanguages],
+    )
+
+    const getWorker = useCallback((kind: WorkerKind): Worker => {
+        let worker = workers.current[kind]
+        if (!worker) {
+            worker = new Worker(WORKER_URLS[kind])
+            workers.current[kind] = worker
+        }
+        return worker
+    }, [])
+
+    const killWorker = useCallback((kind: WorkerKind) => {
+        workers.current[kind]?.terminate()
+        delete workers.current[kind]
+    }, [])
+
+    // Start Python in the background when a Python file is open, so Run is quick.
+    const wantsPython = target?.id === "python" && target.where === "browser"
     useEffect(() => {
-        if (!activeFile?.name || supportedLanguages.length === 0 ) return
-
-        const extension = activeFile.name.split(".").pop()?.toLowerCase();
-        if (!extension) {
-            setSelectedLanguage({ language: "", version: "", aliases: [] });
-            return;
+        if (wantsPython && !workers.current.python) {
+            getWorker("python").postMessage({ type: "preload" })
         }
+    }, [wantsPython, getWorker])
 
-        const languageNames = langMap.languages(extension)?.map((name: string) =>
-            name.toLowerCase()
-        ) || [];
-
-        const matchedLanguage = supportedLanguages.find((lang) =>
-            lang.aliases.includes(extension) ||
-            languageNames.includes(lang.language.toLowerCase())
-        );
-
-        if (matchedLanguage) {
-            console.log("✅ Detected:", matchedLanguage.language);
-            setSelectedLanguage(matchedLanguage);
-        } else {
-            console.warn("⚠️ No match found for extension:", extension);
-            setSelectedLanguage({
-                language: extension === "py" ? "python"
-                    : extension === "js" ? "javascript"
-                        : "",
-                version: "",
-                aliases: [extension],
-            });
+    useEffect(() => {
+        const current = workers.current
+        return () => {
+            Object.values(current).forEach((w) => w?.terminate())
         }
+    }, [])
 
+    // Output arrives in many small pieces; add them to the screen once per frame.
+    const flush = useCallback(() => {
+        flushScheduled.current = false
+        const chunks = pendingChunks.current
+        if (chunks.length === 0) return
+        pendingChunks.current = []
+        setOutput((prev) => {
+            const next = [...prev]
+            for (const chunk of chunks) {
+                const last = next[next.length - 1]
+                if (last && last.stream === chunk.stream) {
+                    next[next.length - 1] = { ...last, text: last.text + chunk.text }
+                } else {
+                    next.push(chunk)
+                }
+            }
+            return next
+        })
+    }, [])
 
-        console.log("Active file:", activeFile?.name);
-        console.log("Supported languages loaded:", supportedLanguages.length > 0);
-        console.log("Detected extension:", extension);
-        console.log("Matched language:", matchedLanguage?.language);
+    const append = useCallback(
+        (stream: OutputStream, text: string) => {
+            if (!text) return
+            pendingChunks.current.push({ stream, text })
+            outputSize.current += text.length
+            if (!flushScheduled.current) {
+                flushScheduled.current = true
+                requestAnimationFrame(flush)
+            }
+        },
+        [flush],
+    )
 
-    }, [activeFile, supportedLanguages]);
+    const finish = useCallback(
+        (newStatus: RunStatus, code: number | null, startedAt: number) => {
+            stopCurrent.current = null
+            setExitCode(code)
+            setDurationMs(Date.now() - startedAt)
+            setStatus(newStatus)
+            flush()
+        },
+        [flush],
+    )
 
+    const runInBrowser = useCallback(
+        (kind: WorkerKind, message: Record<string, unknown>, startedAt: number) => {
+            const worker = getWorker(kind)
+            let timer: ReturnType<typeof setTimeout> | undefined
+            let ended = false
 
-    const runCode = async () => {
+            const end = (newStatus: RunStatus, code: number | null, note?: string) => {
+                if (ended) return
+                ended = true
+                clearTimeout(timer)
+                worker.onmessage = null
+                worker.onerror = null
+                if (note) append("system", note)
+                finish(newStatus, code, startedAt)
+            }
+
+            stopCurrent.current = () => {
+                killWorker(kind)
+                end("stopped", null, "\nStopped.")
+            }
+
+            worker.onmessage = (event: MessageEvent) => {
+                const msg = event.data || {}
+                switch (msg.type) {
+                    case "status":
+                        append("system", `${msg.text}\n`)
+                        break
+                    case "started":
+                        timer = setTimeout(() => {
+                            killWorker(kind)
+                            end(
+                                "stopped",
+                                null,
+                                `\nStopped after ${BROWSER_TIME_LIMIT_MS / 1000} seconds. Does your program have an endless loop?`,
+                            )
+                        }, BROWSER_TIME_LIMIT_MS)
+                        break
+                    case "stdout":
+                    case "stderr":
+                    case "stdin-echo":
+                        append(msg.type === "stdin-echo" ? "stdin" : msg.type, msg.text)
+                        if (outputSize.current > MAX_OUTPUT_CHARS) {
+                            killWorker(kind)
+                            end("stopped", null, "\nStopped: the program printed too much output.")
+                        }
+                        break
+                    case "done":
+                        end(msg.exitCode === 0 ? "success" : "error", msg.exitCode ?? null)
+                        break
+                    case "fatal":
+                        killWorker(kind)
+                        end("error", null, `${msg.message}\n`)
+                        break
+                }
+            }
+            worker.onerror = (event: ErrorEvent) => {
+                event.preventDefault()
+                killWorker(kind)
+                end("error", null, `The runner stopped unexpectedly: ${event.message || "unknown error"}\n`)
+            }
+            worker.postMessage(message)
+        },
+        [append, finish, getWorker, killWorker],
+    )
+
+    const runOnServer = useCallback(
+        async (
+            projectFiles: ProjectFile[],
+            mainName: string,
+            mainContent: string,
+            langId: string,
+            startedAt: number,
+        ) => {
+            const controller = new AbortController()
+            let stopped = false
+            stopCurrent.current = () => {
+                stopped = true
+                controller.abort()
+                append("system", "\nStopped.")
+                finish("stopped", null, startedAt)
+            }
+            const companions = COMPANION_EXTENSIONS[langId] || []
+            const files = projectFiles
+                .filter((f) => companions.includes(extensionOf(f.path)))
+                .map((f) => ({ name: f.path.split("/").pop() || f.path, content: f.content }))
+
+            try {
+                const res = await axios.post(
+                    "/api/run",
+                    { main: { name: mainName, content: mainContent }, files, stdin: input },
+                    { headers: authHeaders(), signal: controller.signal, timeout: 90000 },
+                )
+                if (stopped) return
+                const data = res.data
+                append("system", `${data.language}${data.version ? ` (${data.version})` : ""}\n`)
+                if (data.compile) {
+                    append("stdout", data.compile.stdout)
+                    append("stderr", data.compile.stderr)
+                }
+                if (!data.run) {
+                    append("system", "\nThe program didn't compile. Fix the errors above and press Run again.")
+                    finish("error", data.compile?.exitCode ?? 1, startedAt)
+                    return
+                }
+                append("stdout", data.run.stdout)
+                append("stderr", data.run.stderr)
+                if (data.run.signal) append("system", `\nThe program was stopped (${data.run.signal}).`)
+                const code = typeof data.run.exitCode === "number" ? data.run.exitCode : null
+                finish(code === 0 ? "success" : "error", code, startedAt)
+            } catch (error) {
+                if (stopped) return
+                const message = serverErrorMessage(error)
+                if (message) append("stderr", `${message}\n`)
+                finish("error", null, startedAt)
+            }
+        },
+        [append, finish, input],
+    )
+
+    const runCode = useCallback(() => {
+        if (stopCurrent.current) return
+        setIsConsoleOpen(true)
+        pendingChunks.current = []
+        outputSize.current = 0
+        setExitCode(null)
+        setDurationMs(null)
+
         if (!activeFile) {
-            return toast.error("No file is open.");
+            setOutput([{ stream: "system", text: "Open a file to run it." }])
+            setStatus("idle")
+            return
+        }
+        const content = activeFile.content || ""
+        const runTarget = getRunTarget(activeFile.name, content, serverLanguages)
+        if (!runTarget) {
+            setOutput([
+                {
+                    stream: "system",
+                    text: `"${activeFile.name}" isn't a program that can be run. Open a file such as main.py, index.js, main.cpp or Main.java.`,
+                },
+            ])
+            setStatus("error")
+            return
         }
 
-        const extension = activeFile.name.split(".").pop()?.toLowerCase() || "";
-        const languageNames = langMap.languages(extension)?.map((name: string) => name.toLowerCase()) || [];
-
-        const matchedLanguage = supportedLanguages.find(
-            (lang) => lang.aliases.includes(extension) || languageNames.includes(lang.language.toLowerCase())
-        );
-
-        const language = matchedLanguage?.language || extension;
-        const version = matchedLanguage?.version || "";
-
-        console.log("▶️ Running", activeFile.name, "as", language);
-
-        try {
-            setIsRunning(true);
-            toast.loading("Running code...");
-
-            const response = await axiosInstance.post("/execute", {
-                language,
-                version,
-                files: [{ name: activeFile.name, content: activeFile.content }],
-                stdin: input,
-            });
-
-            setOutput(response.data.run.stderr || response.data.run.stdout || "No output");
-        } catch (err: any) {
-            console.error(err);
-            toast.error("Run failed");
-        } finally {
-            setIsRunning(false);
-            toast.dismiss();
+        setOutput([])
+        setStatus("running")
+        const startedAt = Date.now()
+        const projectFiles = flattenFiles(fileStructure)
+        const mainPath = projectFiles.find((f) => f.id === activeFile.id)?.path || activeFile.name
+        // Use the editor's latest text for the file being run.
+        const files = projectFiles.map((f) => (f.id === activeFile.id ? { ...f, content } : f))
+        if (!files.some((f) => f.id === activeFile.id)) {
+            files.push({ id: activeFile.id, path: mainPath, content })
         }
-    };
 
+        if (runTarget.where === "browser" && runTarget.id === "python") {
+            let total = 0
+            const pyFiles = files
+                .filter((f) => {
+                    total += f.content.length
+                    return f.path === mainPath || total < MAX_PROJECT_CHARS
+                })
+                .map((f) => ({ path: f.path, content: f.content }))
+            runInBrowser("python", { type: "run", main: mainPath, files: pyFiles, stdin: input }, startedAt)
+        } else if (runTarget.where === "browser") {
+            runInBrowser("javascript", { type: "run", code: content, stdin: input }, startedAt)
+        } else {
+            append("system", "Running on the server...\n")
+            runOnServer(files, activeFile.name, content, runTarget.id, startedAt)
+        }
+    }, [activeFile, append, fileStructure, input, runInBrowser, runOnServer, serverLanguages])
+
+    const stopRun = useCallback(() => {
+        stopCurrent.current?.()
+    }, [])
+
+    const clearOutput = useCallback(() => {
+        if (stopCurrent.current) return
+        pendingChunks.current = []
+        outputSize.current = 0
+        setOutput([])
+        setStatus("idle")
+        setExitCode(null)
+        setDurationMs(null)
+    }, [])
+
+    const outputText = useMemo(() => output.map((c) => c.text).join(""), [output])
 
     return (
         <RunCodeContext.Provider
             value={{
+                input,
                 setInput,
                 output,
-                isRunning,
-                supportedLanguages,
-                selectedLanguage,
-                setSelectedLanguage,
+                outputText,
+                status,
+                isRunning: status === "running",
+                exitCode,
+                durationMs,
+                target,
+                serverLanguages,
                 runCode,
+                stopRun,
+                clearOutput,
+                isConsoleOpen,
+                setIsConsoleOpen,
             }}
         >
             {children}

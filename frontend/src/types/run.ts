@@ -1,17 +1,43 @@
-interface Language {
-    language: string
+type OutputStream = "stdout" | "stderr" | "stdin" | "system"
+
+interface OutputChunk {
+    stream: OutputStream
+    text: string
+}
+
+type RunStatus = "idle" | "running" | "success" | "error" | "stopped"
+
+// Where and how the active file will run.
+interface RunTarget {
+    id: string
+    label: string
+    where: "browser" | "server"
+    version?: string
+}
+
+interface ServerLanguage {
+    id: string
+    label: string
+    extensions: string[]
     version: string
-    aliases: string[]
 }
 
 interface RunContext {
+    input: string
     setInput: (input: string) => void
-    output: string
+    output: OutputChunk[]
+    outputText: string
+    status: RunStatus
     isRunning: boolean
-    supportedLanguages: Language[]
-    selectedLanguage: Language
-    setSelectedLanguage: (language: Language) => void
+    exitCode: number | null
+    durationMs: number | null
+    target: RunTarget | null
+    serverLanguages: ServerLanguage[]
     runCode: () => void
+    stopRun: () => void
+    clearOutput: () => void
+    isConsoleOpen: boolean
+    setIsConsoleOpen: (open: boolean) => void
 }
 
-export { Language, RunContext }
+export { OutputChunk, OutputStream, RunContext, RunStatus, RunTarget, ServerLanguage }
